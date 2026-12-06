@@ -13,8 +13,8 @@ export const META_UPGRADES = [
     { id: 'cannons', title: 'CANNON COOLANT', icon: 'icon_firerate', costs: [100, 200, 350, 550], per: 0.05, desc: (n) => `FIRE RATE +${n * 5}%` },
     { id: 'damage', title: 'PLASMA CORE', icon: 'icon_damage', costs: [120, 240, 400, 640], per: 0.08, desc: (n) => `SHOT DAMAGE +${n * 8}%` },
     { id: 'graze', title: 'GRAZE FIELD', icon: 'icon_graze', costs: [90, 200, 360], per: 2, desc: (n) => `GRAZE RADIUS +${n * 2}PX` },
-    { id: 'dash', title: 'DASH DRIVE', icon: 'icon_dash', costs: [300], desc: () => 'START RUNS WITH DASH [SHIFT]' },
-    { id: 'shield', title: 'SHIELD EMITTER', icon: 'icon_forcefield', costs: [600], desc: () => 'START RUNS WITH FORCEFIELD [Z]' },
+    { id: 'dash', title: 'DASH DRIVE', icon: 'icon_dash', costs: [300], desc: () => 'START RUNS WITH THE DASH MODULE' },
+    { id: 'shield', title: 'SHIELD EMITTER', icon: 'icon_forcefield', costs: [600], desc: () => 'START RUNS WITH THE FORCEFIELD MODULE' },
     { id: 'salvage', title: 'SALVAGE RIG', icon: 'icon_credit', costs: [150, 300, 500], per: 0.1, desc: (n) => `+${n * 10}% CREDITS PER RUN` }
 ];
 const BY_ID = Object.fromEntries(META_UPGRADES.map((u) => [u.id, u]));
@@ -47,8 +47,9 @@ export function applyMeta(player) {
     player.maxHp += lv('hull') * BY_ID.hull.per;
     player.hp = player.maxHp;
     player.grazeBonus = lv('graze') * BY_ID.graze.per;   // read by objects/collisions.js
-    if (lv('dash') && !player.levels.dash) player.applyUpgrade('dash');
-    if (lv('shield') && !player.levels.forcefield) player.applyUpgrade('forcefield');
+    // the ship holds one defensive module: with both perks bought, start with the one flown last
+    const start = lv('dash') && lv('shield') ? (save.lastModule === 'dash' ? 'dash' : 'forcefield') : lv('dash') ? 'dash' : lv('shield') ? 'forcefield' : null;
+    if (start && !player.module) player.applyUpgrade(start);
 }
 
 /** graze radius the HUD/hangar can show */

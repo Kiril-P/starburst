@@ -30,7 +30,7 @@ export default class Arsenal {
         return L ? d.levels[L - 1] : null;
     }
 
-    get baseDamage() { return this.p.stats.damage; }
+    get baseDamage() { return this.p.stats.damage * this.p.damageMul; }   // damageMul: PHASE STRIKE while phased
     /** extra pierce from the SPLINTER synergy */
     get bonusPierce() { return this.syn.splinter ? 1 : 0; }
 

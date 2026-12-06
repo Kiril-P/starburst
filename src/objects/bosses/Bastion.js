@@ -4,23 +4,26 @@
 // P2: more shells, a double sweep, grids of two offset rows.
 import { W } from '../../config.js';
 import { DEG, angleTo } from '../patterns.js';
-import Boss from './Boss.js';
+import Boss, { SC } from './Boss.js';
 import { S, mortars, hWall, gapNear } from './attacks.js';
 
-const LENS_Y = 13;
-const TUBES = [[-9, -22], [0, -24], [9, -22]];
+const LENS_Y = 13 * SC;
+const TUBES = [[-9 * SC, -22 * SC], [0, -24 * SC], [9 * SC, -22 * SC]];
 const SWEEP = 34 * DEG;   // half-width of the beam's wedge
 
-export const BASTION = { id: 'bastion', kind: 'mini', name: 'BASTION', title: 'SIEGE PLATFORM', hp: 950, phases: [0.5], homeY: 62, bonus: 6000, enterMs: 1800 };
+export const BASTION = { id: 'bastion', kind: 'mini', name: 'BASTION', title: 'SIEGE PLATFORM', hp: 880, phases: [0.5], homeY: 64, bonus: 6000, enterMs: 1800 };
 
 export default class Bastion extends Boss {
     constructor(game, opts) {
         super(game, BASTION, opts);
         this.hull = this.part('boss_bastion');
-        this.target(0, LENS_Y, 8, 1.25);      // the beam lens
-        this.target(0, -6, 14);
-        this.target(-30, 3, 10, 0.8);
-        this.target(30, 3, 10, 0.8);
+        this.weak(0, LENS_Y, 12);                // the beam lens
+        // armour: the dome and turret deck above the lens, the side hulls and the radiator fins
+        this.armour(0, -6 * SC, 13 * SC);
+        for (const s of [-1, 1]) {
+            this.armour(s * 22 * SC, 4 * SC, 9 * SC);
+            this.armour(s * 33 * SC, -2 * SC, 6 * SC);
+        }
         this.sync();
     }
 
@@ -28,7 +31,7 @@ export default class Bastion extends Boss {
         if (this.anchored > 0) { this.anchored -= dt; return; }   // braced while the beam fires
         const t = this.age / 1000;
         this.x = W / 2 + Math.sin(t * 0.3) * 140;
-        this.y = this.homeY + Math.sin(t * 0.8) * 3;
+        this.y = this.homeY + Math.sin(t * 0.8) * 2 * SC;
     }
 
     onPhase() { this.hull.anims.timeScale = 1.7; }
@@ -41,7 +44,7 @@ export default class Bastion extends Boss {
     shells() { return mortars(this, { shots: this.phase ? 5 : 3, ms: 1000, count: 10, from: TUBES }) + 1100; }
 
     grid() {
-        const y = this.y + 30, c = this.c;
+        const y = this.y + 30 * SC, c = this.c;
         let ms = hWall(this, { y, gapX: gapNear(c.px, 50, W - 50, 90), gap: 70, spacing: 12 });
         if (this.phase) this.after(900, () => hWall(this, { y, gapX: gapNear(c.px, 50, W - 50, 110), gap: 66, spacing: 12, warnMs: 800 }));
         return ms + (this.phase ? 2600 : 1600);

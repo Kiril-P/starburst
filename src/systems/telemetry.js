@@ -1,7 +1,8 @@
 // Anonymous telemetry + run submission (docs/PRIVACY.md). Always on unless the player switches ONLINE off in SETTINGS.
 //   session  once per page load: input device, screen size, quality tier, language (2 letters), installed / embedded
 //   error    uncaught errors, at most 5 per session
-//   run      one per finished or abandoned run (see runlog.js): the server keeps it for balance data and, when the run is
+//   start    a run began (mode / ship / difficulty only)
+//   run      one per finished or abandoned run (see runlog.js; 'close' = the tab was closed or navigated away mid-run): the server keeps it for balance data and, when the run is
 //            eligible, on the public boards under the player's 3-letter callsign
 // No cookies, no ids that outlive a run, no IP / user agent stored (the server never records them). Runs that cannot be
 // sent (offline, rate limited) wait in the save's outbox and go out on the next launch.
@@ -32,6 +33,25 @@ export function startTelemetry() {
     addEventListener('error', (e) => report(e.message, `${e.filename}:${e.lineno}`));
     addEventListener('unhandledrejection', (e) => report(String(e.reason?.message ?? e.reason ?? 'rejection'), ''));
     setTimeout(flushOutbox, 3000);
+}
+
+/**
+ * A run began (Game.create): a 'start' event (so runs that never report still count), and if the tab is closed or the
+ * page left mid-run, the run goes out as outcome 'close' (keepalive request; also parked in the outbox in case the page
+ * dies first, the server de-duplicates by run id). Without this most jam / itch runs never reported at all.
+ */
+export function trackRun(g) {
+    if (!online()) return;
+    const log = g.runlog;
+    postJson('/v1/event', { kind: 'start', build: BUILD, env: ENV, data: { mode: log.mode, ship: log.ship, diff: log.diff } });
+    const onHide = () => {
+        if (log.ms <= 5000 || log.done || g.dying || !online()) return;
+        const run = log.finish('close', { score: g.combat.score, wave: g.waves.wave, stats: g.combat.stats });
+        save.outbox = [...save.outbox, { ...run, name: save.callsign }];
+        submitRun(run);
+    };
+    addEventListener('pagehide', onHide);
+    g.events.once('shutdown', () => removeEventListener('pagehide', onHide));
 }
 
 /**

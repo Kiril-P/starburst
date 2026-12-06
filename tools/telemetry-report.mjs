@@ -18,15 +18,15 @@ const pad = (v, n) => String(v).padStart(n), left = (v, n) => String(v).padEnd(n
 const sec = (ms) => (ms / 1000).toFixed(0) + 's';
 const t = s.totals || {};
 console.log(`STARBURST telemetry: last ${s.days} days${s.build ? `, build ${s.build}*` : ''}`);
-console.log(`  sessions ${s.sessions}   runs ${t.runs ?? 0}   quits ${t.quits ?? 0}   final boss beaten ${t.wins ?? 0}   avg run ${sec(t.avgDurMs || 0)}   best wave ${t.bestWave ?? '-'}   best score ${t.bestScore ?? '-'}`);
+console.log(`  sessions ${s.sessions}   runs started ${s.starts ?? '-'} (2.2.0+)   runs reported ${t.runs ?? 0}   quits ${t.quits ?? 0}   tab closed ${t.closes ?? 0}   final boss beaten ${t.wins ?? 0}   avg run ${sec(t.avgDurMs || 0)}   best wave ${t.bestWave ?? '-'}   best score ${t.bestScore ?? '-'}`);
 
 const deaths = new Map(s.deaths.map((r) => [r.wave, r.n])), quits = new Map(s.quits.map((r) => [r.wave, r.n]));
 const first = s.perWave[0]?.reached || 1;
 console.log('\nper wave (rows only exist for waves players reached)');
-console.log(`  ${left('wave', 5)}${pad('reached', 9)}${pad('% of w1', 9)}${pad('time', 7)}${pad('hp lost', 9)}${pad('hits', 7)}${pad('deaths', 8)}${pad('death %', 9)}${pad('quits', 7)}`);
+console.log(`  ${left('wave', 5)}${pad('reached', 9)}${pad('% of w1', 9)}${pad('time', 7)}${pad('hp lost', 9)}${pad('hits', 7)}${pad('deaths', 8)}${pad('death %', 9)}${pad('quit/close', 12)}`);
 for (const w of s.perWave) {
     const d = deaths.get(w.wave) || 0;
-    console.log(`  ${left(w.wave, 5)}${pad(w.reached, 9)}${pad(Math.round((w.reached / first) * 100) + '%', 9)}${pad(sec(w.avgMs), 7)}${pad(w.avgHpLost, 9)}${pad(w.avgHits, 7)}${pad(d, 8)}${pad(Math.round((d / w.reached) * 100) + '%', 9)}${pad(quits.get(w.wave) || 0, 7)}`);
+    console.log(`  ${left(w.wave, 5)}${pad(w.reached, 9)}${pad(Math.round((w.reached / first) * 100) + '%', 9)}${pad(sec(w.avgMs), 7)}${pad(w.avgHpLost, 9)}${pad(w.avgHits, 7)}${pad(d, 8)}${pad(Math.round((d / w.reached) * 100) + '%', 9)}${pad(quits.get(w.wave) || 0, 12)}`);
 }
 const totalHp = s.damage.reduce((n, r) => n + r.hp, 0) || 1;
 console.log('\nwhat kills (lethal hit)');
@@ -37,6 +37,8 @@ console.log('\nship / difficulty');
 for (const r of s.byShip) console.log(`  ${left(r.ship, 8)}${left(r.diff, 8)}${pad(r.runs, 6)} runs   avg wave ${r.avgWave}   avg score ${r.avgScore}`);
 console.log('\ndevices / quality');
 for (const r of s.byDevice) console.log(`  ${left(r.device || '?', 10)}${left(r.quality || '?', 6)}${pad(r.runs, 6)} runs   avg fps ${r.avgFps}`);
+if (s.picks?.length) { console.log('\nupgrade cards taken'); for (const p of s.picks) console.log(`  ${left(p.card, 22)}${pad(p.n, 6)}   avg wave ${p.avgWave}`); }
+if (s.uses?.length) { console.log('\ndefensive module use'); for (const u of s.uses) console.log(`  ${left(u.module, 12)}${pad(u.runs, 5)} runs   ${u.avgUses} uses/run   ${u.perMin}/min`); }
 console.log('\nbuilds');
 for (const r of s.builds) console.log(`  ${left(r.build, 18)}${pad(r.runs, 6)} runs   avg wave ${r.avgWave}`);
 if (s.errors.length) { console.log('\nerrors'); for (const e of s.errors) console.log(`  ${pad(e.n, 4)}x  ${e.msg}`); }

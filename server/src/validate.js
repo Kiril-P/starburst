@@ -6,7 +6,7 @@
 export const MODES = ['normal', 'daily'];
 export const SHIPS = ['normal', 'speedy', 'tank'];
 export const DIFFS = ['easy', 'normal', 'hard'];
-export const OUTCOMES = ['death', 'win', 'quit'];   // win = beat the final boss and left to the menu instead of continuing
+export const OUTCOMES = ['death', 'win', 'quit', 'close'];   // win = beat the final boss and left to the menu instead of continuing; close = tab closed mid-run
 export const DEVICES = ['keyboard', 'gamepad', 'touch'];
 export const QUALITIES = ['auto', 'high', 'low'];
 
@@ -30,6 +30,8 @@ const RE_BUILD = /^[0-9A-Za-z.+-]{1,40}$/;
 const RE_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RE_SRC = /^[a-z0-9:_/.-]{1,48}$/;
 const RE_NAME = /^[A-Z0-9]{3}$/;
+const RE_PICK = /^[a-z0-9:_-]{1,24}$/;
+export const MODULES = ['dash', 'forcefield', 'phase'];
 
 // Small blocklist for 3-letter callsigns (matched on the exact 3 chars, and on the common leetspeak form).
 const BLOCKED = new Set(['ASS', 'CUM', 'FAG', 'FUK', 'FUC', 'FUX', 'KKK', 'NIG', 'NGR', 'SEX', 'TIT', 'WTF', 'XXX', 'DIK', 'CNT', 'COK', 'JEW', 'KYS', 'GAY', 'HOE', 'JIZ', 'NZI', 'SS1', 'S3X', 'A55', 'D1K', 'FU6']);
@@ -75,8 +77,14 @@ export function parseRun(body, now = Date.now()) {
         killer: typeof body.killer === 'string' && RE_SRC.test(body.killer) ? body.killer : '',
         name: cleanName(body.name),
         device: oneOf(body.device, DEVICES), quality: oneOf(body.quality, QUALITIES), fps: int(body.fps, 0, 1000),
-        waves: [], dmg: {}
+        waves: [], dmg: {}, picks: [], uses: {}
     };
+    if (Array.isArray(body.picks)) {
+        for (const p of body.picks.slice(0, 60)) if (Array.isArray(p) && typeof p[1] === 'string' && RE_PICK.test(p[1])) run.picks.push([int(p[0], 0, LIMITS.maxWave), p[1]]);
+    }
+    if (body.uses && typeof body.uses === 'object' && !Array.isArray(body.uses)) {
+        for (const m of MODULES) if (body.uses[m] !== undefined) run.uses[m] = int(body.uses[m], 0, 1e5);
+    }
     if (Array.isArray(body.waves)) {
         for (const r of body.waves.slice(0, LIMITS.waves)) {
             if (Array.isArray(r) && r.length >= 4) run.waves.push([int(r[0], 1, LIMITS.maxWave, 1), int(r[1], 0, LIMITS.maxDurMs), int(r[2], 0, 1e4), int(r[3], 0, 1e4)]);
@@ -85,7 +93,7 @@ export function parseRun(body, now = Date.now()) {
     if (body.dmg && typeof body.dmg === 'object' && !Array.isArray(body.dmg)) {
         for (const [k, v] of Object.entries(body.dmg).slice(0, LIMITS.dmgKeys)) if (RE_SRC.test(k) && k !== '__proto__') run.dmg[k] = int(v, 0, 1e5);
     }
-    run.ranked = body.assist || run.env !== 'prod' || outcome === 'quit' || !run.name || run.score <= 0 || !plausible(run) ? 0 : 1;
+    run.ranked = body.assist || run.env !== 'prod' || outcome === 'quit' || outcome === 'close' || !run.name || run.score <= 0 || !plausible(run) ? 0 : 1;
     return { ok: true, run };
 }
 
@@ -112,13 +120,15 @@ export function parseBoard(url, now = Date.now()) {
     return { mode, day, limit: int(Number(url.searchParams.get('limit') || 10), 1, 25, 10) };
 }
 
-/** POST /v1/event body: { kind: 'session' | 'error', build, env, data } with a small whitelisted payload. */
+/** POST /v1/event body: { kind: 'session' | 'start' | 'error', build, env, data } with a small whitelisted payload. */
 export function parseEvent(body) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, why: 'body' };
-    const kind = oneOf(body.kind, ['session', 'error']);
+    const kind = oneOf(body.kind, ['session', 'start', 'error']);
     if (!kind || typeof body.build !== 'string' || !RE_BUILD.test(body.build)) return { ok: false, why: 'event' };
     const d = body.data && typeof body.data === 'object' ? body.data : {};
-    const data = kind === 'session'
+    const data = kind === 'start'
+        ? { mode: oneOf(d.mode, MODES), ship: oneOf(d.ship, SHIPS), diff: oneOf(d.diff, DIFFS) }
+        : kind === 'session'
         ? { device: oneOf(d.device, DEVICES), quality: oneOf(d.quality, QUALITIES), w: int(d.w, 0, 10000), h: int(d.h, 0, 10000), dpr: int(d.dpr, 0, 10), lang: typeof d.lang === 'string' ? d.lang.slice(0, 2).toLowerCase().replace(/[^a-z]/g, '') : '', pwa: d.pwa ? 1 : 0, embed: d.embed ? 1 : 0, lowFps: d.lowFps ? 1 : 0 }
         : { msg: String(d.msg ?? '').slice(0, 200), at: String(d.at ?? '').slice(0, 120), scene: String(d.scene ?? '').slice(0, 24) };
     return { ok: true, event: { kind, build: body.build, env: body.env === 'dev' ? 'dev' : 'prod', data } };

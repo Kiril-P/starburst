@@ -3,21 +3,27 @@
 //     aimed fans from the mouth.
 // P2: blinks chain, and a "wake" pass that seeds slow mines which drift down and speed up.
 import { W } from '../../config.js';
-import Boss from './Boss.js';
+import Boss, { SC } from './Boss.js';
 import { S, muzzleFans, rings } from './attacks.js';
 
-const WING_X = 34, WING_Y = 6, MOUTH_Y = 18;
+const WING_X = 34 * SC, WING_Y = 6 * SC, MOUTH_Y = 18 * SC;
+const CLEAR_X = 130;   // a blink never lands closer than this (px) to the player's column
 const OUT_MS = 260, WAIT_MS = 760;
 
-export const MANTA = { id: 'manta', kind: 'mini', name: 'MANTA', title: 'VOID WRAITH', hp: 850, phases: [0.5], homeY: 70, bonus: 6500, enterMs: 1800 };
+export const MANTA = { id: 'manta', kind: 'mini', name: 'MANTA', title: 'VOID WRAITH', hp: 480, phases: [0.5], homeY: 70, bonus: 6500, enterMs: 1800 };
 
 export default class Manta extends Boss {
     constructor(game, opts) {
         super(game, MANTA, opts);
         this.hull = this.part('boss_manta');
-        this.target(0, 2, 9, 1.25);
-        this.target(-22, 2, 10, 0.8);
-        this.target(22, 2, 10, 0.8);
+        this.weak(0, 3 * SC, 12);                // the core gem
+        // armour: the wings and the dorsal fin above the gem (the keel under it stays open)
+        this.armour(0, -10 * SC, 6 * SC);
+        for (const s of [-1, 1]) {
+            this.armour(s * 14 * SC, -1 * SC, 7 * SC);
+            this.armour(s * 27 * SC, 2 * SC, 8 * SC);
+            this.armour(s * 37 * SC, 9 * SC, 5 * SC);
+        }
         this.blink = null;
         this.pass = null;
         this.sync();
@@ -30,13 +36,13 @@ export default class Manta extends Boss {
             p.t += dt;
             const k = Math.min(1, p.t / p.ms);
             this.x = p.x0 + (p.x1 - p.x0) * k;
-            this.y = this.homeY + Math.sin(k * Math.PI) * 18;
+            this.y = this.homeY + Math.sin(k * Math.PI) * 9 * SC;
             if (k >= 1) { this.pass = null; this.homeX = this.x; }
             return;
         }
         const t = this.age / 1000, hx = this.homeX ?? W / 2;
-        this.x = hx + Math.sin(t * 0.7) * 40;
-        this.y = this.homeY + Math.sin(t * 1.4) * 8;
+        this.x = Math.max(40 * SC, Math.min(W - 40 * SC, hx + Math.sin(t * 0.7) * 40));   // whole ray stays on screen
+        this.y = this.homeY + Math.sin(t * 1.4) * 4 * SC;
     }
 
     /** the ray is gone (and can't be hit) between fading out and reappearing at the marked spot */
@@ -55,7 +61,7 @@ export default class Manta extends Boss {
     }
 
     arrive() {
-        this.g.fx.shockwave(this.x, this.y, 0xff43c8, 1);
+        this.g.fx.shockwave(this.x, this.y, 0xff43c8, SC);
         rings(this, { times: this.phase ? 2 : 1, every: 300, count: 18, speed: 0.5 });
     }
 
@@ -75,11 +81,11 @@ export default class Manta extends Boss {
     blinkTo() {
         // never reappear on top of the player: pick a spot in the upper band, away from their column
         const px = this.c.px;
-        let x = 80 + Math.random() * (W - 160);
-        if (Math.abs(x - px) < 90) x = px < W / 2 ? Math.min(W - 70, px + 140) : Math.max(70, px - 140);
-        const y = 56 + Math.random() * 50;
+        let x = 84 + Math.random() * (W - 168);
+        if (Math.abs(x - px) < CLEAR_X) x = px < W / 2 ? Math.min(W - 84, px + CLEAR_X + 50) : Math.max(84, px - CLEAR_X - 50);
+        const y = 60 + Math.random() * 46;
         this.blink = { t: 0, x, y, moved: false, burst: false };
-        this.warn.ring(OUT_MS + WAIT_MS, { x, y, r: 34 });
+        this.warn.ring(OUT_MS + WAIT_MS, { x, y, r: 34 * SC });
         this.g.audio.play('phase-shift', { vol: 0.5, rate: 1.3 });
         return OUT_MS * 2 + WAIT_MS + (this.phase ? 500 : 900);
     }
@@ -101,10 +107,10 @@ export default class Manta extends Boss {
 
     /** fly a pass across the top seeding mines that hang, then drift down and accelerate */
     wake() {
-        const ms = 2000, x1 = this.x < W / 2 ? W - 80 : 80;
+        const ms = 2000, x1 = this.x < W / 2 ? W - 84 : 84;
         this.pass = { t: 0, ms, x0: this.x, x1 };
         this.repeat(150, Math.round(ms / 150), (i, x, y) => {
-            this.pool.spawn(x, y + 10, Math.PI / 2 + (Math.random() - 0.5) * 0.3, 0, S.orbL, { damage: this.dmg, accel: this.sp(0.35), maxSpeed: this.sp(1.0) });
+            this.pool.spawn(x, y + 10 * SC, Math.PI / 2 + (Math.random() - 0.5) * 0.3, 0, S.orbL, { damage: this.dmg, accel: this.sp(0.35), maxSpeed: this.sp(1.0) });
             if (i % 3 === 0) this.sfx();
         });
         return ms + 1000;

@@ -18,7 +18,7 @@ const json = (k, d) => { try { const v = JSON.parse(raw(k)); return kind(v) === 
 export const save = {
     get masterVolume() { return num('masterVolume', 1, 0, 1); },
     set masterVolume(v) { set('masterVolume', v); },
-    get musicVolume() { return num('musicVolume', 0.7, 0, 1); },
+    get musicVolume() { return num('musicVolume', 0.85, 0, 1); },
     set musicVolume(v) { set('musicVolume', v); },
     get soundVolume() { return num('soundVolume', 0.8, 0, 1); },
     set soundVolume(v) { set('soundVolume', v); },
@@ -87,6 +87,8 @@ export const save = {
     // --- online (systems/net.js): boards + anonymous telemetry, on by default, one switch in SETTINGS ---------------
     get online() { return str('online', '1') === '1'; },
     set online(v) { set('online', v ? '1' : '0'); },
+    get lastModule() { return oneOf('lastModule', ['dash', 'forcefield', 'phase', ''], ''); },   // defensive module flown last (meta start pick)
+    set lastModule(v) { set('lastModule', v); },
     get callsign() { const c = str('callsign', ''); return /^[A-Z0-9]{3}$/.test(c) ? c : ''; },   // 3-char arcade name for the world boards
     set callsign(v) { set('callsign', v); },
     get worldRuns() { return json('worldRuns', []).filter((id) => typeof id === 'string').slice(-30); },   // ids of this device's board entries (to highlight them)

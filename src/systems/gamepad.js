@@ -1,6 +1,6 @@
 // Gamepad support via the standard mapping, polled each frame and turned into virtual key presses (virtualKeys.js).
 //   D-pad / left stick: arrows      A, RT: fire / confirm (SPACE)      B, START, BACK: ESC (back / pause)
-//   LB, RB, LT: dash (SHIFT)         X: forcefield (Z)                  Y: phase shift (X)
+//   LB, RB, LT, X, Y: the defensive module (one at a time; any of them fires it)
 import { setVirtualKey, releaseSource } from './virtualKeys.js';
 
 const DEAD = 0.4;   // stick dead zone; digital output keeps menus and the ship on the same code path

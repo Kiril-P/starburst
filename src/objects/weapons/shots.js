@@ -34,7 +34,8 @@ export function nearestTarget(game, x, y, range, skip) {
             const e = list[i];
             if (!e.alive || (skip && skip.length && skip.indexOf(e) >= 0)) continue;
             if (e.y < -8) continue;   // not on screen yet: don't waste missiles on spawns above the top edge
-            const dx = e.x - x, dy = e.y - y, d = dx * dx + dy * dy;
+            // boss armour (mult < 1) counts as farther away, so homing shots go for the weak point when it is in range
+            const dx = e.x - x, dy = e.y - y, d = (dx * dx + dy * dy) * (l === 1 && (e.mult ?? 1) < 1 ? 4 : 1);
             if (d < bd) { bd = d; best = e; }
         }
     }

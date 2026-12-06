@@ -9,6 +9,7 @@ import { fmtNum } from '../../ui/text.js';
 import { save } from '../../systems/Save.js';
 import { BOSSES, bossHpScale } from '../../systems/tuning.js';
 import BossStage from './BossStage.js';
+import { SC } from './Boss.js';
 import { origin } from '../patterns.js';
 import { planRun, bossFor, isBossWave, logBoss, BY_ID, DEF_OF, MID_OFFSET, FINAL_EVERY } from './roster.js';
 
@@ -96,7 +97,7 @@ export default class BossDirector {
         g.fx.hitStop(70);
         g.fx.shockwave(b.x, b.y, COLORS.q, 2.5);
         g.fx.shockwave(b.x, b.y, COLORS.A, 1.2);
-        g.fx.explosion(b.x + rand(-20, 20), b.y + rand(-8, 12), 'm', 'magenta');
+        g.fx.explosion(b.x + rand(-20, 20) * SC, b.y + rand(-8, 12) * SC, 'm', 'magenta');
         g.fx.flash(COLORS.M, 0.3, 260);
         g.fx.shake(3, 400);
         g.bg.pulse(0.9);
@@ -113,7 +114,7 @@ export default class BossDirector {
         g.enemyBullets.clear((bl) => { if (n++ < SPARK_CAP) g.fx.hitSpark(bl.x, bl.y, n & 1 ? COLORS.q : COLORS.A); });
         if (reward && n) {
             const pts = g.combat.addScore(n * BULLET_POINTS);
-            g.fx.floatText(this.boss.x, this.boss.y + 34, `${n} BULLETS +${fmtNum(pts)}`, '#ffe3a0', 8);
+            g.fx.floatText(this.boss.x, this.boss.y + 34 * SC, `${n} BULLETS +${fmtNum(pts)}`, '#ffe3a0', 8);
         }
         return n;
     }
@@ -142,7 +143,7 @@ export default class BossDirector {
         // chain explosions over the hull, getting denser; the rig shakes a pixel each pop
         if ((this.popT -= dt) <= 0) {
             this.popT = 70 + 120 * (this.deathT / this.deathTotal);
-            const hw = b.parts[0].width * 0.42, hh = b.parts[0].height * 0.36;
+            const hw = b.parts[0].displayWidth * 0.42, hh = b.parts[0].displayHeight * 0.36;
             g.fx.explosion(b.x + rand(-hw, hw), b.y + rand(-hh, hh), Math.random() < 0.45 ? 'm' : 's', Math.random() < 0.35 ? 'magenta' : 'fire');
             g.audio.throttled('enemy-death', 90, { vol: 0.5, jitter: 300 });
             // every other pop the hull blinks white for a moment (Boss.update clears flashT tints)
@@ -155,7 +156,7 @@ export default class BossDirector {
     finalBlast() {
         const b = this.boss, g = this.g, d = b.def, kind = d.kind;
         const big = kind === 'mini' ? 3 : kind === 'final' ? 9 : 5;
-        for (let i = 0; i < big; i++) g.fx.explosion(b.x + rand(-40, 40), b.y + rand(-20, 20), 'l', i & 1 ? 'magenta' : 'fire');
+        for (let i = 0; i < big; i++) g.fx.explosion(b.x + rand(-40, 40) * SC, b.y + rand(-20, 20) * SC, 'l', i & 1 ? 'magenta' : 'fire');
         g.fx.shockwave(b.x, b.y, COLORS.w, kind === 'final' ? 6 : 4);
         g.fx.shockwave(b.x, b.y, COLORS.M, 2.5);
         g.fx.debris(b.x, b.y, kind === 'mini' ? 14 : 24, COLORS[4]);

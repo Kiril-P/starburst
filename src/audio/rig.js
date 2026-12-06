@@ -6,7 +6,9 @@
 import { impulse } from './dsp.js';
 
 /** intensity (0..1) at which each layer reaches full level; it fades in over the 0.12 below that */
-export const GATES = { pad: 0, bass: 0, kick: 0, hat: 0.15, arp: 0.1, snare: 0.3, lead: 0.55, fx: 0.8 };
+// arp + hat are in from the start: pad / bass / kick alone live below what laptop speakers reproduce, so a fresh sector
+// read as "no music" (jam feedback, 2.1.1)
+export const GATES = { pad: 0, bass: 0, kick: 0, hat: 0.06, arp: 0, snare: 0.3, lead: 0.55, fx: 0.8 };
 // Voices are written with similar peak levels, but sustained low notes carry far more energy (and the ear is least
 // sensitive down there), so melodic / high layers get a lift and the bass a trim before the per-track `mix` applies.
 const TRIM = { pad: 1.5, bass: 0.8, kick: 1, hat: 2.2, snare: 1.4, arp: 2, lead: 1.8, fx: 1.5 };
@@ -15,7 +17,7 @@ const SEND = {                                  // [echo, room] amounts per laye
     arp: [0.34, 0.14], lead: [0.3, 0.24], fx: [0.1, 0.28]
 };
 /** overall music level: tracks are written at full scale, this puts them ~ -21 dBFS RMS so sfx sit on top */
-const MASTER_TRIM = 0.18;
+const MASTER_TRIM = 0.24;   // was 0.18 (~ -21 dBFS): too quiet under constant fire on small speakers
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 /** dest: where the rig's output goes (a track gain). def.bpm sets the echo time; def.mix the layer levels */

@@ -32,13 +32,12 @@ A neon pixel-art bullet hell. Dodge dense bullet patterns, graze for combo, figh
 |---|---|---|---|
 | Move | Arrow keys / WASD | Left stick / D-pad | Drag on the left side of the screen |
 | Fire (hold) | Space | A / RT | FIRE button |
-| Dash | Shift | LB / RB / LT | Dash button |
-| Forcefield | Z | X | Shield button |
-| Phase shift | X | Y | Phase button |
+| Defensive ability (Dash, Forcefield **or** Phase shift) | Shift (Z and X also work) | LB / RB / LT / X / Y | Ability button |
 | Pause | Esc | B / Start | Pause button (top centre) |
 | Fullscreen | F | | |
 
 - To change keys, go to **Settings → Controls**. Each action can have two keys. Menus, gamepads, and touch controls always use the default layout, so a bad binding can always be fixed from the menu.
+- You carry **one defensive module** at a time: Dash, Forcefield or Phase shift, all on the same key. Upgrades branch: at LV2 and LV3 you pick one of two variants (e.g. QUICK DASH or SHOCK DASH). While it is still LV1, another module can turn up as a SWAP card.
 - Your ship always faces and fires straight up the screen. Movement is everything: line up your shots by flying under things.
 - To make enemy bullets easier to see, set **Settings → Enemy bullets** to **Contrast** (white cores and dark outlines) or **Orange** (every hostile bullet turns orange, against your cyan shots).
 - **Settings → Assist mode** slows enemy bullets, gives you 50% more hull, and widens the graze window. The run is labelled **ASSIST MODE** on screen, and the save marks it as not leaderboard-eligible.

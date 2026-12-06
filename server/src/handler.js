@@ -43,9 +43,9 @@ async function postRun(req, env, now) {
     if (!parsed.ok) return json({ ok: false, why: parsed.why }, 400);
     const r = parsed.run;
     const res = await env.DB.prepare(
-        `INSERT OR IGNORE INTO runs (id, at, build, env, mode, day, ship, diff, outcome, won, score, wave, dur, kills, graze, combo, bosses, killer, name, ranked, device, quality, fps, waves, dmg)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25)`
-    ).bind(r.id, r.at, r.build, r.env, r.mode, r.day, r.ship, r.diff, r.outcome, r.won, r.score, r.wave, r.dur, r.kills, r.graze, r.combo, r.bosses, r.killer, r.name, r.ranked, r.device, r.quality, r.fps, JSON.stringify(r.waves), JSON.stringify(r.dmg)).run();
+        `INSERT OR IGNORE INTO runs (id, at, build, env, mode, day, ship, diff, outcome, won, score, wave, dur, kills, graze, combo, bosses, killer, name, ranked, device, quality, fps, waves, dmg, picks, uses)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27)`
+    ).bind(r.id, r.at, r.build, r.env, r.mode, r.day, r.ship, r.diff, r.outcome, r.won, r.score, r.wave, r.dur, r.kills, r.graze, r.combo, r.bosses, r.killer, r.name, r.ranked, r.device, r.quality, r.fps, JSON.stringify(r.waves), JSON.stringify(r.dmg), JSON.stringify(r.picks), JSON.stringify(r.uses)).run();
     const fresh = (res.meta?.changes ?? 1) > 0;
     // a retry of the same run id: report the stored rank instead of inserting twice
     const row = fresh ? r : await env.DB.prepare('SELECT at, mode, day, score, ranked FROM runs WHERE id = ?1').bind(r.id).first();

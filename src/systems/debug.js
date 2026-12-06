@@ -26,7 +26,8 @@ export function installDebug(scene) {
         godMode(on = true) { g.god = on; return on; },
         spawn(type = 'basic', x = W / 2, y = -10) { return g.waves.spawn(type, x, y); },
         killAll() { for (const e of [...g.waves.live]) if (e.alive) g.combat.killEnemy(e, true); },
-        unlockAll() { for (const id of ['dash', 'forcefield', 'phase']) if (!g.player.levels[id]) g.player.applyUpgrade(id); },
+        unlockAll(id = 'dash') { g.player.applyUpgrade(id); return id; },   // one defensive module at a time (systems/upgrades.js)
+        module(id = 'dash', ...branches) { g.player.applyUpgrade(id); for (const b of branches) g.player.applyUpgrade(b); return g.player.moduleParams(); },
         hurt(n = 20) { g.combat.hurt(n); },
         spray(count = 400) {
             const st = [style('orbS', 'magenta'), style('needle', 'amber'), style('ring', 'magenta'), style('shard', 'lime')];

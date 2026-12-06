@@ -33,6 +33,7 @@ export default class RunLog {
         this.dmg = {};         // source -> hull points lost
         this.killer = '';
         this.won = false;
+        this.picks = [];       // [wave, card id] per upgrade screen (which cards people actually take)
         this.fpsSum = 0; this.fpsN = 0; this.fpsT = 0;
         this.done = false;
     }
@@ -54,6 +55,9 @@ export default class RunLog {
         if (this.waves.length < 80) this.waves.push(this.cur);
     }
 
+    /** an upgrade card was taken after `wave` */
+    pick(wave, id) { if (this.picks.length < 60) this.picks.push([wave, String(id).slice(0, 24)]); }
+
     /** the hull lost `hp` points to `src` (Combat.hurt); `dead` = it was the lethal hit */
     hurt(src, hp, dead) {
         const k = src || 'unknown';
@@ -73,7 +77,8 @@ export default class RunLog {
             won: this.won, assist: !save.leaderboardEligible, score: Math.max(0, Math.floor(score || 0)), wave: Math.max(1, wave || 1), dur: Math.round(this.ms),
             kills: stats?.kills ?? 0, graze: stats?.graze ?? 0, combo: stats?.maxCombo ?? 1, bosses: stats?.bosses ?? 0,
             killer: outcome === 'death' ? this.killer : '', device: device(), quality: save.quality, fps: this.fpsN ? Math.round(this.fpsSum / this.fpsN) : 0,
-            waves: this.waves.map(([w, ms, hp, hits]) => [w, Math.round(ms), round(hp), hits]), dmg
+            waves: this.waves.map(([w, ms, hp, hits]) => [w, Math.round(ms), round(hp), hits]), dmg,
+            picks: this.picks, uses: { ...(this.g.player?.uses || {}) }
         };
     }
 }

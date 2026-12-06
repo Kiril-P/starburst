@@ -45,7 +45,7 @@ freed); game-level listeners 21; tweens 0 at rest; heap oscillates 70–93 MB wi
 - **Added `Settings > SHOW FPS`** (default off): colour-coded counter at the top centre, drawn by the always-on `SysOverlay` scene.
 
 ## Input
-- Movement: arrows **and WASD**. Fire SPACE, dash SHIFT, forcefield Z, phase X, pause ESC, **F = fullscreen**.
+- Movement: arrows **and WASD**. Fire SPACE, defensive module SHIFT (Z / X fire it too), pause ESC, **F = fullscreen**.
 - **Gamepad** (standard mapping): stick/D-pad move & navigate, A/RT fire/confirm, B/START/BACK back & pause, LB/RB/LT dash,
   X forcefield, Y phase. Implemented as virtual key presses (`systems/virtualKeys.js`, `systems/gamepad.js`), so every menu works
   with a pad without per-scene code. Tested with a faked `navigator.getGamepads`.

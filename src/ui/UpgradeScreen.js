@@ -2,7 +2,7 @@
 // 1-4 + ENTER/SPACE or mouse to choose. onPick(option) fires exactly once, then the cards fly out and the screen
 // destroys itself.
 // options: [{ id, title, desc, icon: 'card_dash'|'card_forcefield'|'card_phase'|'card_speed'|'card_heal', tag?: 'NEW'|'UPGRADE'|'HEAL' }]
-// opts (optional 4th arg): { title = 'WAVE COMPLETE', subtitle = 'CHOOSE YOUR UPGRADE' }
+// opts (optional 4th arg): { title = 'WAVE COMPLETE', subtitle = 'CHOOSE YOUR UPGRADE', next = '' (intel line for the coming wave) }
 // Everything animates on the game clock (uiTween), so the caller can freeze physics/time/tweens while it is open.
 import Phaser from 'phaser';
 import { W, H, DEPTH } from '../config.js';
@@ -142,8 +142,10 @@ export default class UpgradeScreen {
         rule.fillStyle(COLORS.c, 1).fillRect(W / 2 - 150, 80, 120, 1).fillRect(W / 2 + 30, 80, 120, 1);
         for (let i = 0; i < 5; i++) rule.fillStyle(i === 2 ? COLORS.b : COLORS.C, 1).fillRect(W / 2 - 22 + i * 10, 79, 3, 3);
         const hint = pxText(scene, 0, 0, '< > CHOOSE     ENTER SELECT', { color: TEXT.muted });
-        centerText(hint, W / 2, 306);
+        centerText(hint, W / 2, 296);
         this.header = [title, sub, rule, hint];
+        // the coming wave's name + tip: the calm moment to read what mid-fight banners only flash (jam feedback)
+        if (opts.next) this.header.push(centerText(pxText(scene, 0, 0, opts.next, { color: TEXT.amber }), W / 2, 309));
         this.root.add(this.header);
         this.header.forEach((o) => o.setAlpha(0));
 

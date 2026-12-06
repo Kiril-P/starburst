@@ -141,3 +141,21 @@ test('limits sanity: a bot-speed run passes, an absurd one does not', () => {
     assert.equal(parseRun(run({ score: 2000000, dur: 900000, wave: 5 }), NOW).run.ranked, 0);   // late-game score at wave 5
     assert.ok(LIMITS.scorePerSec > 0);
 });
+
+test('2.2: picks / module uses are stored and summarised, closed-tab runs and run starts are counted', async () => {
+    const env = mk();
+    await post(env, '/v1/run', run({ picks: [[1, 'dash'], [2, 'dash:2a'], [3, 'w:spread'], [4, 'Bad Id!'], 'junk'], uses: { dash: 12, evil: 5 } }));
+    const c = await (await post(env, '/v1/run', run({ outcome: 'close', killer: '' }))).json();
+    assert.equal(c.ranked, false);
+    assert.equal((await post(env, '/v1/event', { kind: 'start', build: '2.2.0-x', env: 'prod', data: { mode: 'normal', ship: 'tank', diff: 'hard', extra: 1 } })).status, 200);
+    const row = await env.DB.prepare("SELECT picks, uses FROM runs WHERE outcome = 'death'").first();
+    assert.deepEqual(JSON.parse(row.picks), [[1, 'dash'], [2, 'dash:2a'], [3, 'w:spread']]);
+    assert.deepEqual(JSON.parse(row.uses), { dash: 12 });
+    const ev = await env.DB.prepare("SELECT data FROM events WHERE kind = 'start'").first();
+    assert.deepEqual(JSON.parse(ev.data), { mode: 'normal', ship: 'tank', diff: 'hard' });
+    const s = await (await get(env, '/v1/admin/summary', { authorization: 'Bearer sekret' })).json();
+    assert.equal(s.starts, 1);
+    assert.equal(s.totals.closes, 1);
+    assert.equal(s.picks.find((p) => p.card === 'dash:2a').n, 1);
+    assert.equal(s.uses[0].module, 'dash');
+});

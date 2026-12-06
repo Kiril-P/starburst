@@ -190,7 +190,7 @@
         B.last = best;
         let ability = null;
         if (best.firstHit <= 4 && B.rnd() < P.abilityUse) ability = pickAbility(p, best.firstHit);
-        else if (P.policy === 'skilled' && th.bullets.filter((b) => (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < 50 * 50).length > 22 && p.levels.forcefield && p.cd.forcefield <= 0) ability = 'forcefield';
+        else if (P.policy === 'skilled' && th.bullets.filter((b) => (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < 50 * 50).length > 22 && p.module === 'forcefield' && p.charges > 0) ability = 'forcefield';
         return { dir: best.dir, ability };
     }
 
@@ -200,7 +200,7 @@
     }
 
     function pickAbility(p, k) {
-        const ready = (id) => p.levels[id] && p.cd[id] <= 0;
+        const ready = (id) => p.module === id && p.charges > 0;
         if (ready('dash') && k >= 1) return 'dash';
         if (ready('forcefield')) return 'forcefield';
         if (ready('phase')) return 'phase';
@@ -291,8 +291,10 @@
             if (id === 'heal') return hp < 0.5 ? 10 : hp < 0.75 ? 3 : 0.2;
             if (id === 'hull') return 3 + (1 - hp) * 3;
             if (id.startsWith('syn:')) return 7;
-            if (id === 'forcefield' || id === 'dash') return p.levels[id] ? 3.5 : 6;
-            if (id === 'phase') return p.levels.phase ? 2 : 3;
+            // defensive modules (one at a time): take the first one, don't swap, take branch upgrades
+            if (/^(dash|forcefield|phase):[23][ab]$/.test(id)) return 3.5 + (id.endsWith('a') ? 0.2 : 0) + B.rnd() * 0.5;
+            if (id === 'forcefield' || id === 'dash') return p.module ? 0.3 : 6;
+            if (id === 'phase') return p.module ? 0.3 : 3;
             if (id === 'thrusters') return 2;
             const k = id.slice(2);
             if (k === a.primary) return 5;

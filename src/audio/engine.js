@@ -50,7 +50,7 @@ export function createEngine(ctx, destination, { volume = 0.7 } = {}) {
 
     function applyBus(ms) {
         let gain = S.boss ? 1.12 : 0.86 + 0.14 * S.intensity;
-        let hz = S.boss ? OPEN_HZ : 3200 * Math.pow(OPEN_HZ / 3200, S.intensity);      // 0 -> ~3.2 kHz, 1 -> open
+        let hz = S.boss ? OPEN_HZ : 7000 * Math.pow(OPEN_HZ / 7000, S.intensity);      // 0 -> ~7 kHz (3.2 kHz muffled it on small speakers), 1 -> open
         for (const r of S.ducks) { gain = Math.min(gain, DUCKS[r].gain); hz = Math.min(hz, DUCKS[r].hz); }
         glide(mix.gain, gain, ms);
         glide(lowpass.frequency, hz, ms);

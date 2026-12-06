@@ -5,7 +5,7 @@ The game is playable offline either way: everything below is fire-and-forget, ne
 
 ## What is sent
 
-**When a run ends** (you die, you beat the final boss and go to the menu, or you quit from the pause menu after 5 seconds of play):
+**When a run ends** (you die, you beat the final boss and go to the menu, you quit from the pause menu, or you close the tab / leave the page mid-run, each after 5 seconds of play):
 
 | Field | Example | Why |
 |---|---|---|
@@ -15,10 +15,13 @@ The game is playable offline either way: everything below is fire-and-forget, ne
 | outcome, final boss beaten | `death`, `false` | where people quit |
 | score, wave reached, run length, kills, grazes, best combo, bosses | `52000`, `9`, `241 s`, ... | boards, balance |
 | per wave: time, hull lost, hits taken | `[2, 30114, 10, 1]` | which waves cost hull |
+| upgrade cards taken (wave, card) and how often the defensive ability was used | `[[2, "dash:2a"]]`, `{"dash": 14}` | which upgrades people pick, whether the ability gets used |
 | hull lost by source, and the source of the lethal hit | `{"beam:pylon": 20}`, `boss:warden/p2` | what is too strong or too weak |
 | input device, graphics setting, average frame rate | `keyboard`, `auto`, `58` | find slow devices |
 | assist mode on / off | `false` | assist runs are never ranked |
 | callsign (only if you set one) | `KIR` | public, shown on the world boards |
+
+**When a run starts:** mode, ship and difficulty (nothing else), so runs that never finish still count.
 
 **Once per page load:** input device, graphics setting, window size and pixel ratio, the first two letters of the browser language (`en`), whether the game is installed as an app, whether it is embedded in another page (itch.io), whether the quality setting auto-lowered.
 

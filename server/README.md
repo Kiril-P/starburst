@@ -11,11 +11,12 @@ What is collected and why is in [`docs/PRIVACY.md`](../docs/PRIVACY.md).
 ```
 server/
   src/index.js      Worker entry (3 lines)
-  src/handler.js    routes: POST /v1/run, POST /v1/event, GET /v1/board, GET /v1/admin/summary, GET /v1/health
+  src/handler.js    routes: POST /v1/run, POST /v1/event (session / start / error), GET /v1/board, GET /v1/admin/summary, GET /v1/health
   src/validate.js   input validation, clamping, the score plausibility check, callsign blocklist
   src/summary.js    SQL aggregates behind the admin summary / tools/telemetry-report.mjs
   src/d1shim.js     D1 look-alike over node:sqlite (local dev server + tests only, not deployed)
-  schema.sql        tables: runs, events
+  schema.sql        tables: runs, events (fresh databases)
+  migrations/       ALTERs for an existing database, applied once in order (001: runs.picks + runs.uses, 2.2.0)
   wrangler.toml     Worker + D1 + rate-limit binding
   dev.mjs           local API on :8787 (npm run server:dev)
   test/             node --test (npm run test:server)
@@ -68,7 +69,7 @@ Dev builds are tagged `env: "dev"`. The server stores them but never ranks them 
 STARBURST_API=https://starburst-api.<you>.workers.dev STARBURST_ADMIN_TOKEN=... npm run telemetry -- --days 14 [--build 2.0.0]
 ```
 
-prints, in the same shape as the bot report (`npm run bot:report`): runs reached per wave, time per wave, hull lost, deaths and quits per wave, what delivers the lethal hit, hull damage by source, ship and difficulty mix, devices and frame rates, errors. `--json` gives the raw numbers. Or query D1 directly:
+prints (2.2.0+ builds also report run starts, closed-tab runs, upgrade cards taken and defensive-module use), in the same shape as the bot report (`npm run bot:report`): runs reached per wave, time per wave, hull lost, deaths and quits per wave, what delivers the lethal hit, hull damage by source, ship and difficulty mix, devices and frame rates, errors. `--json` gives the raw numbers. Or query D1 directly:
 
 ```bash
 npx wrangler d1 execute starburst --remote --command "SELECT wave, COUNT(*) FROM runs WHERE outcome='death' GROUP BY wave"

@@ -179,6 +179,29 @@ export default class Combat {
         g.audio.throttled('graze', JUICE.sfxThrottleMs, { vol: 0.4, rate: 1 + Math.min(0.5, g.combo.mult * 0.03) });
     }
 
+    /** SHOCK DASH / AFTERSHOCK: enemy bullets within r of (x, y) become sparks. */
+    cancelNear(x, y, r) {
+        const g = this.g, r2 = r * r;
+        let n = 0;
+        for (const b of g.enemyBullets.live) {
+            if (!b.alive || (b.x - x) ** 2 + (b.y - y) ** 2 > r2) continue;
+            if (n++ < SPARK_CAP) g.fx.hitSpark(b.x, b.y, n & 1 ? COLORS.C : COLORS.b);
+            g.enemyBullets.kill(b);
+        }
+        return n;
+    }
+
+    /** SHOCK FIELD: every enemy on screen (and the boss, through its weak point) takes `dmg`. */
+    shockAll(dmg) {
+        const g = this.g;
+        for (const e of [...g.waves.live]) {
+            if (!e.alive) continue;
+            if (e.damage(dmg)) this.killEnemy(e, true); else g.fx.hitSpark(e.x, e.y, COLORS.C);
+        }
+        const b = g.bosses?.boss;
+        if (b && b.alive && b.targets?.length) b.targets.reduce((m, t) => ((t.mult ?? 1) > (m.mult ?? 1) ? t : m)).damage(dmg);   // through the weak point
+    }
+
     /** Forcefield / wave clear: every enemy bullet becomes a spark (+ points when `reward`). */
     cancelBullets(reward) {
         const g = this.g;

@@ -13,7 +13,8 @@ import { save } from '../systems/Save.js';
 import { COLORS } from '../art/palette.js';
 import { ENEMY_BULLET, JUICE, TIER_BULLET_SPEED, sectorFire } from '../systems/tuning.js';
 import { currentDifficulty } from '../systems/difficulty.js';
-import { rollOptions, UPGRADES } from '../systems/upgrades.js';
+import { rollOptions, UPGRADES, parseBranch } from '../systems/upgrades.js';
+import { nextWaveIntel } from '../objects/waveIntel.js';
 import Combo from '../systems/combo.js';
 import GameAudio from '../systems/gameAudio.js';
 import { freeze, thaw } from '../systems/scenePause.js';
@@ -22,7 +23,7 @@ import RunMeta from './run/RunMeta.js';
 import { wipeTo } from './cine/wipe.js';
 import { applyRunAccess } from '../systems/access.js';
 import RunLog from '../systems/runlog.js';
-import { submitRun } from '../systems/telemetry.js';
+import { submitRun, trackRun } from '../systems/telemetry.js';
 import Player from '../objects/Player.js';
 import Beams from '../objects/beams.js';
 import BulletPool from '../objects/BulletPool.js';
@@ -37,7 +38,6 @@ import Loot from '../objects/pickups/Loot.js';
 import PowerUps from '../objects/pickups/PowerUps.js';
 
 const STEP_MS = 17;   // max simulation sub-step: keeps fast bullets from tunnelling on slow frames
-const ABILITY_KEYS = { dash: 'SHIFT', forcefield: 'Z', phase: 'X' };
 
 export default class Game extends Phaser.Scene {
     constructor() { super('Game'); }
@@ -61,6 +61,7 @@ export default class Game extends Phaser.Scene {
         this.beams = new Beams(this);
         this.combat = new Combat(this);
         this.runlog = new RunLog(this);   // per-wave / damage-by-source record for telemetry (systems/runlog.js)
+        trackRun(this);   // run-start event + report the run if the tab is closed mid-run (systems/telemetry.js)
         this.player = new Player(this, W / 2, H - 76, save.ship, this.playerHooks());
         this.waves = new WaveManager(this, this.diff, this.waveHooks());
         this.bosses = new BossDirector(this);
@@ -98,9 +99,11 @@ export default class Game extends Phaser.Scene {
                 this.fx.flash(this.player.stats.accent, 0.12, 60);
                 this.audio.play(Math.random() < 0.5 ? 'dash' : 'dash-alt', { vol: 0.6 });
             },
-            onForcefield: () => {
+            onForcefield: (P) => {
                 const p = this.player;
                 this.combat.cancelBullets(true);
+                if (P?.shockDmg) this.combat.shockAll(P.shockDmg);
+                if (P?.repair) this.fx.floatText(Math.round(p.x), Math.round(p.y - 24), `+${P.repair} HULL`, '#b7ff4a', 8);
                 this.fx.shockwave(p.x, p.y, COLORS.C, 3);
                 this.fx.flash(COLORS.C, 0.3, 250);
                 this.fx.shake(2, 200);
@@ -110,6 +113,11 @@ export default class Game extends Phaser.Scene {
             onPhase: (on) => {
                 if (on) { this.fx.flash(COLORS.M, 0.18, 200); this.audio.play('phase-shift', { vol: 0.7 }); }
                 else this.fx.shockwave(this.player.x, this.player.y, COLORS.M, 0.4);
+            },
+            onShock: (x, y, r) => {
+                this.combat.cancelNear(x, y, r);
+                this.fx.shockwave(Math.round(x), Math.round(y), COLORS.C, r / 40);
+                this.audio.play('shield-hit', { vol: 0.5 });
             },
             onAbilityDenied: () => {}
         };
@@ -150,10 +158,12 @@ export default class Game extends Phaser.Scene {
                 this.upgradeScreen = new UpgradeScreen(this, rollOptions(this.player.levels, this.run.upgradeRng, this.arsenal, { boss: this.waves.isBoss }), (opt) => {
                     this.upgradeScreen = null;
                     if (!this.arsenal.apply(opt.id)) this.player.applyUpgrade(opt.id);
+                    if (this.player.module) save.lastModule = this.player.module;
+                    this.runlog.pick(wave, opt.id);
                     this.player.controllable = true;
                     this.announceUpgrade(opt);
                     done();
-                }, this.waves.isBoss ? { title: 'BOSS DESTROYED' } : undefined);
+                }, { title: this.waves.isBoss ? 'BOSS DESTROYED' : undefined, next: nextWaveIntel(wave + 1) });
             },
             onEscape: () => {}
         };
@@ -163,8 +173,9 @@ export default class Game extends Phaser.Scene {
         if (opt.id === 'heal' || opt.id === 'hull') { this.hud.toast('HULL REPAIRED', '#b7ff4a'); return; }
         if (opt.id === 'thrusters') { this.hud.toast('THRUSTERS UPGRADED', '#b7ff4a'); return; }
         if (opt.tag === 'SYNERGY' || opt.id.startsWith('w:')) { this.hud.toast(`${opt.title} ${opt.tag === 'SYNERGY' ? 'SYNERGY' : 'ONLINE'}`, opt.tag === 'SYNERGY' ? '#ffb547' : '#39e7ff'); return; }
-        const lv = this.player.levels[opt.id];
-        this.hud.toast(lv === 1 ? `${UPGRADES[opt.id].title} UNLOCKED  [${ABILITY_KEYS[opt.id]}]` : `${UPGRADES[opt.id].title} LV${lv}`, '#39e7ff');
+        const br = parseBranch(opt.id);
+        if (br) { this.hud.toast(`${br.def.title}  ${UPGRADES[br.module].title} LV${br.level}`, '#39e7ff'); return; }
+        if (UPGRADES[opt.id]) this.hud.toast(`${UPGRADES[opt.id].title} ONLINE  [${this.player.input.label('dash')}]`, '#39e7ff');
     }
 
     update(time, delta) {
@@ -299,3 +310,4 @@ export default class Game extends Phaser.Scene {
         if (import.meta.env.DEV && window.__dbg?.scene === this) delete window.__dbg;
     }
 }
+

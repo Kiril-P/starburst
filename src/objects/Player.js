@@ -1,5 +1,5 @@
 // The player ship: inertial movement (v1 lerp feel, made frame-rate independent), hold-to-fire, HP with
-// i-frames, and the three unlockable abilities. Ships never rotate: bank frames 1/2 show left/right motion.
+// i-frames, and ONE defensive module (dash / forcefield / phase, levelled along branches: systems/upgrades.js). Ships never rotate: bank frames 1/2 show left/right motion.
 // Visual juice that involves other systems (fx, sound, HUD) is requested through `hooks` so this class
 // stays about the ship itself.
 import Phaser from 'phaser';
@@ -8,13 +8,14 @@ import { PLAYER, SHIPS, ABILITIES, SPEED_SCALE, DIAGONAL_FACTOR } from '../syste
 import { COLORS } from '../art/palette.js';
 import { GameInput } from '../systems/bindings.js';
 import { save } from '../systems/Save.js';
+import { DEFENSES, MODULE_IDS, parseBranch } from '../systems/upgrades.js';
 
 // v1 lerped velocity by pct/100 every frame at 60fps; convert to a per-second exponential rate
 const rate = (pct) => -Math.log(1 - Math.min(pct, 99) / 100) * 60;
 const GHOSTS = 10;
 
 export default class Player {
-    /** hooks: { onFire(x,y), onDash(), onForcefield(), onPhase(on), onAbilityDenied(name) } */
+    /** hooks: { onFire(x,y), onDash(), onForcefield(), onPhase(on), onShock(x, y, r), onAbilityDenied(name) } */
     constructor(scene, x, y, shipType, hooks) {
         this.scene = scene;
         this.hooks = hooks;
@@ -33,6 +34,11 @@ export default class Player {
         this.levels = { dash: 0, forcefield: 0, phase: 0, thrusters: 0 };
         this.cd = { dash: 0, forcefield: 0, phase: 0 };            // ms until ready
         this.cdMax = { dash: 1, forcefield: 1, phase: 1 };
+        this.module = null;               // the one defensive module held (or null)
+        this.branches = [];               // picked branch ids for it, e.g. ['dash:2a', 'dash:3b']
+        this.mp = null;                   // its current params (moduleParams)
+        this.charges = 0;                 // dash charges ready (TWIN DASH holds two)
+        this.uses = { dash: 0, forcefield: 0, phase: 0 };   // activations this run (telemetry)
         this.dashT = 0; this.phaseT = 0; this.shieldT = 0;
         this.dashDir = { x: 0, y: -1 };
         this.aim = -Math.PI / 2;          // fixed: the ship always faces and fires straight up
@@ -47,12 +53,11 @@ export default class Player {
         // rebindable keys (Settings > CONTROLS) + gamepad / touch by action, see systems/bindings.js
         this.input = new GameInput();
         this.keys = this.input.keys;   // { left, right, up, down, fire, ... }.isDown
-        for (const id of ['dash', 'forcefield', 'phase']) this.hudAbilities[id].key = this.input.label(id === 'forcefield' ? 'shield' : id);
+        // one module, one key: the HUD shows the primary ABILITY key; the two alternates (old Z / X) fire it too
+        for (const id of MODULE_IDS) this.hudAbilities[id].key = this.input.label('dash');
         // presses are queued from key events (not polled with JustDown) so a tap shorter than a frame still counts
-        this.queued = { dash: false, forcefield: false, phase: false, fire: false };
-        this.input.onPress('dash', () => { this.queued.dash = true; });
-        this.input.onPress('shield', () => { this.queued.forcefield = true; });
-        this.input.onPress('phase', () => { this.queued.phase = true; });
+        this.queued = { ability: false, fire: false };
+        for (const action of ['dash', 'shield', 'phase']) this.input.onPress(action, () => { this.queued.ability = true; });
         this.input.onPress('fire', () => { this.queued.fire = true; });
         this.mouse = null;   // shooting is always straight up the screen
     }
@@ -86,13 +91,33 @@ export default class Player {
     applyUpgrade(id) {
         if (id === 'heal') { this.hp = this.maxHp; return; }
         if (id === 'hull') { this.maxHp = Math.round(this.maxHp * 1.2); this.hp = this.maxHp; return; }
-        const lv = ++this.levels[id];
-        if (id === 'thrusters') { this.speedBonus += ABILITIES.thrusters.bonus[lv - 1] ?? 0; return; }
-        this.hudAbilities[id].unlocked = true;
-        this.cd[id] = 0;
+        if (id === 'thrusters') { const lv = ++this.levels.thrusters; this.speedBonus += ABILITIES.thrusters.bonus[lv - 1] ?? 0; return; }
+        const br = parseBranch(id);
+        if (br) {
+            if (br.module !== this.module) return;
+            this.levels[br.module] = br.level;
+            this.branches.push(id);
+        } else if (MODULE_IDS.includes(id)) {
+            // a new module, or a SWAP: the ship holds one, so the old one goes
+            for (const m of MODULE_IDS) { this.levels[m] = 0; this.hudAbilities[m].unlocked = false; this.cd[m] = 0; }
+            if (this.phasing) this.endPhase();
+            this.module = id;
+            this.branches = [];
+            this.levels[id] = 1;
+            this.hudAbilities[id].unlocked = true;
+        } else return;
+        this.mp = this.moduleParams();
+        this.cd[this.module] = 0;
+        this.charges = this.mp.charges ?? 1;
     }
 
-    level(id) { return Math.max(0, this.levels[id] - 1); }
+    /** base params of the held module with every picked branch applied */
+    moduleParams() {
+        if (!this.module) return null;
+        const p = { ...DEFENSES[this.module].base };
+        for (const id of this.branches) Object.assign(p, parseBranch(id).def.mod);
+        return p;
+    }
 
     update(dt) {
         if (!this.alive) return;
@@ -101,12 +126,17 @@ export default class Player {
         if (this.invuln > 0) this.invuln -= dt;
         if (this.shieldT > 0) this.shieldT -= dt;
         if (this.phaseT > 0 && (this.phaseT -= dt) <= 0) this.endPhase();
-        if (this.dashT > 0) this.dashT -= dt;
+        if (this.dashT > 0 && (this.dashT -= dt) <= 0) this.endDash();
+        // TWIN DASH: the cooldown refills one charge at a time
+        if (this.module && this.cd[this.module] <= 0 && this.charges < (this.mp.charges ?? 1)) {
+            this.charges++;
+            if (this.charges < this.mp.charges) this.cd[this.module] = this.cdMax[this.module];
+        }
 
         const q = this.queued;
         if (this.controllable) {
-            for (const id of ['dash', 'forcefield', 'phase']) if (q[id]) { q[id] = false; this.tryAbility(id); }
-        } else q.dash = q.forcefield = q.phase = q.fire = false;
+            if (q.ability) { q.ability = false; this.tryAbility(); }
+        } else q.ability = q.fire = false;
         this.mouseAiming = !!this.mouse && this.controllable && this.mouse.update();
         this.move(s);
         this.fireTimer -= dt;
@@ -119,37 +149,52 @@ export default class Player {
         this.updateVisuals(dt);
     }
 
-    tryAbility(id) {
-        if (!this.levels[id]) return;
-        if (this.cd[id] > 0 || (id === 'dash' && this.dashing) || (id === 'phase' && this.phasing)) { this.hooks.onAbilityDenied(id); return; }
-        const L = this.level(id);
-        const A = ABILITIES[id];
-        this.cd[id] = this.cdMax[id] = A.cooldown[Math.min(L, A.cooldown.length - 1)];
+    /** fire the held module (any ability key) */
+    tryAbility(id = this.module) {
+        if (!id || id !== this.module) return;
+        const P = this.mp;
+        if (this.charges <= 0 || this.dashing || this.phasing) { this.hooks.onAbilityDenied(id); return; }
+        this.charges--;
+        if (this.cd[id] <= 0) this.cd[id] = this.cdMax[id] = P.cooldown;
+        this.uses[id]++;
         if (id === 'dash') {
             const m = Math.hypot(this.vx, this.vy);
             if (m > 20) { this.dashDir.x = this.vx / m; this.dashDir.y = this.vy / m; } else { this.dashDir.x = Math.cos(this.aim); this.dashDir.y = Math.sin(this.aim); }
-            this.dashT = A.duration[L];
+            this.dashT = P.duration;
             this.hooks.onDash();
         } else if (id === 'forcefield') {
-            this.shieldT = A.bubbleMs[L];
-            this.hooks.onForcefield();
+            this.shieldT = P.bubbleMs;
+            if (P.repair) this.hp = Math.min(this.maxHp, this.hp + P.repair);
+            this.hooks.onForcefield(P);
         } else {
-            this.phaseT = A.duration[L];
+            this.phaseT = P.duration;
             this.ship.setTint(COLORS.q);
             this.hooks.onPhase(true);
         }
+    }
+
+    /** extra shot damage from the module right now (PHASE STRIKE) */
+    get damageMul() { return this.phasing ? this.mp?.dmgMul ?? 1 : 1; }
+
+    endDash() {
+        this.dashT = 0;
+        const P = this.mp;
+        if (!P || this.module !== 'dash') return;
+        if (P.afterInvuln) this.invuln = Math.max(this.invuln, P.afterInvuln);
+        if (P.shockR) this.hooks.onShock?.(this.x, this.y, P.shockR);
     }
 
     endPhase() {
         this.phaseT = 0;
         this.ship.clearTint();
         this.hooks.onPhase(false);
+        if (this.mp?.afterR && this.alive) this.hooks.onShock?.(this.x, this.y, this.mp.afterR);
     }
 
     move(s) {
         const k = this.keys;
         if (this.dashing) {
-            const ds = ABILITIES.dash.speed;
+            const ds = ABILITIES.dash.speed;   // speed is shared; duration comes from the module params
             this.vx = this.dashDir.x * ds;
             this.vy = this.dashDir.y * ds;
         } else {
@@ -239,9 +284,10 @@ export default class Player {
 
     /** HUD ability state (same objects every frame, no allocation) */
     abilityState() {
-        for (const id of ['dash', 'forcefield', 'phase']) {
+        for (const id of MODULE_IDS) {
             const a = this.hudAbilities[id];
-            a.cooldown01 = this.cd[id] / this.cdMax[id];
+            a.cooldown01 = id === this.module && this.charges > 0 ? 0 : this.cd[id] / this.cdMax[id];
+            a.charges = id === this.module ? this.charges : 0;
             a.active = id === 'dash' ? this.dashing : id === 'phase' ? this.phasing : this.shielded;
         }
         return this.hudAbilities;

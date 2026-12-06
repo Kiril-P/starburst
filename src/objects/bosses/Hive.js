@@ -7,7 +7,7 @@ import { W, H, DEPTH } from '../../config.js';
 import { SPEED_SCALE } from '../../systems/tuning.js';
 import { ENEMY_TYPES } from '../enemyTypes.js';
 import { aimed, fan, ring, burst, style, angleTo, DEG, TAU } from '../patterns.js';
-import Boss, { V } from './Boss.js';
+import Boss, { V, SC } from './Boss.js';
 
 const ORB_S = style('orbS', 'magenta');
 const ORB_M = style('orbM', 'magenta');
@@ -15,7 +15,7 @@ const ORB_L = style('orbL', 'magenta');
 const RING = style('ring', 'magenta');
 const SPORE = style('orbS', 'amber');
 
-const BAY_X = 44, BAY_Y = 16, SAC_Y = 4, SPOUT_Y = 26;
+const BAY_X = 44 * SC, BAY_Y = 16 * SC, SAC_Y = 4 * SC, SPOUT_Y = 26 * SC;
 
 // Drones join the normal enemy table (registered here so enemyTypes.js stays boss-agnostic).
 ENEMY_TYPES.drone ??= {
@@ -24,23 +24,26 @@ ENEMY_TYPES.drone ??= {
     attack(e, c) { aimed(c.pool, e.x, e.y + 6, c.px, c.py, { speed: V * 0.8 * c.speed, style: ORB_S, damage: c.damage }); }
 };
 
-export const HIVE = { id: 'hive', kind: 'main', name: 'THE HIVE', title: 'BROOD CARRIER', hp: 2000, phases: [0.66, 0.33], homeY: 66, bonus: 16000 };
+export const HIVE = { id: 'hive', kind: 'main', name: 'THE HIVE', title: 'BROOD CARRIER', hp: 1340, phases: [0.66, 0.33], homeY: 80, bonus: 16000 };
 
 export default class Hive extends Boss {
     constructor(game, opts) {
         super(game, HIVE, opts);
         this.hull = this.part('boss_hive', 0, 0, DEPTH.ENEMY);
-        this.target(0, SAC_Y, 12, 1.25);
-        this.target(0, -14, 18);
-        this.target(-BAY_X, 10, 12, 0.8);
-        this.target(BAY_X, 10, 12, 0.8);
+        this.weak(0, SAC_Y, 16);                 // the brood sac
+        // armour: the dome above the sac, its flanks and the hangar nacelles (nothing under the sac)
+        this.armour(0, -15 * SC, 17 * SC);
+        for (const s of [-1, 1]) {
+            this.armour(s * 28 * SC, -2 * SC, 10 * SC);
+            this.armour(s * BAY_X, 10 * SC, 12 * SC);
+        }
         this.sync();
     }
 
     move() {
         const t = this.age / 1000;
         this.x = W / 2 + Math.sin(t * 0.32) * 120 + Math.sin(t * 1.1) * 10;
-        this.y = this.homeY + Math.sin(t * 0.7) * 10;
+        this.y = this.homeY + Math.sin(t * 0.7) * 5 * SC;
     }
 
     onPhase(p) { this.hull.anims.timeScale = 1 + p * 0.8; }
@@ -58,7 +61,7 @@ export default class Hive extends Boss {
         const count = Math.min(this.phase >= 2 ? 3 : 2, cap - this.drones());
         if (count <= 0) return this.sacRings();
         this.repeat(260, count, (i, x, y) => {
-            const s = i & 1 ? 1 : -1, bx = x + s * BAY_X, by = y + BAY_Y + 4;
+            const s = i & 1 ? 1 : -1, bx = x + s * BAY_X, by = y + BAY_Y + 4 * SC;
             const d = this.g.waves.spawn('drone', bx, by);
             d.startX = bx; d.nextFire = 900 + i * 200;
             this.g.fx.hitSpark(bx, by, 0xff43c8);
@@ -91,7 +94,7 @@ export default class Hive extends Boss {
     /** hangars glow amber, then spit a random cloud of spores */
     sporeBurst() {
         const ms = 700;
-        for (const s of [-1, 1]) this.warn.ring(ms, { r: 22, follow: (it) => { it.x = this.x + s * BAY_X; it.y = this.y + BAY_Y; } });
+        for (const s of [-1, 1]) this.warn.ring(ms, { r: 22 * SC, follow: (it) => { it.x = this.x + s * BAY_X; it.y = this.y + BAY_Y; } });
         this.after(ms, () => {
             this.repeat(240, 3, (i, x, y) => {
                 for (const s of [-1, 1]) burst(this.pool, x + s * BAY_X, y + BAY_Y, { count: this.n(9), speedMin: this.sp(0.3), speedMax: this.sp(0.7), style: i & 1 ? ORB_S : SPORE, damage: this.dmg });

@@ -48,9 +48,10 @@ Dodge the neon storm. Graze for combo. Break the bosses.
 **STARBURST** is a fast neon pixel-art bullet hell for your browser.
 
 Fly through timed waves of enemy fire, slip through gaps a few pixels wide, and *graze* bullets on purpose. Every near
-miss feeds your combo multiplier. After each wave, pick an upgrade: unlock a **dash**, a bullet-erasing **forcefield**
-or a **phase shift** that lets you pass through everything, then level them up. Every fifth wave a boss arrives with
-telegraphed attack phases. Four sectors (nebula, asteroid field, derelict station, solar storm) lead to a final boss; survive past it and the endless mode keeps raising the pressure.
+miss feeds your combo multiplier. After each wave, pick an upgrade. Your ship carries one defensive module, all on one
+key: a **dash**, a bullet-erasing **forcefield** or a **phase shift** that lets you pass through everything. Each one
+branches as it levels up: at LV2 and LV3 you choose between two variants (QUICK DASH or SHOCK DASH, REPAIR FIELD or
+SHOCK FIELD, ...). Every fifth wave a huge armoured boss arrives with telegraphed attack phases: find its glowing weak point. Four sectors (nebula, asteroid field, derelict station, solar storm) lead to a final boss; survive past it and the endless mode keeps raising the pressure.
 
 **Features**
 - Three ships: balanced **Pulsar**, the fast **Nova Dart**, and the armoured **Titan**
@@ -68,9 +69,9 @@ telegraphed attack phases. Four sectors (nebula, asteroid field, derelict statio
 - Flash effects toggle, screen-shake slider, low graphics mode, and an FPS counter
 
 **Controls**
-- Move: Arrow keys / WASD · Fire: Space (hold) · Dash: Shift · Forcefield: Z · Phase shift: X
+- Move: Arrow keys / WASD · Fire: Space (hold) · Defensive ability: Shift (Z / X also work)
 - Pause: Esc · Fullscreen: F
-- Gamepad: stick to move, A to fire, LB/RB to dash, X for forcefield, Y for phase shift, B/Start to pause
+- Gamepad: stick to move, A to fire, LB/RB/X/Y for your defensive ability, B/Start to pause
 - Touch: drag on the left side to move, buttons on the right side
 
 Originally made for Bullet Hell Jam 6, then rebuilt from scratch.

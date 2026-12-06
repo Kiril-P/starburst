@@ -7,36 +7,46 @@ import { W, DEPTH } from '../../config.js';
 import { COLORS } from '../../art/palette.js';
 import { COLOSSUS_PLATES } from '../../art/sprites/bosses2.js';
 import { aimed } from '../patterns.js';
-import Boss from './Boss.js';
+import Boss, { SC } from './Boss.js';
 import { S, hammer, lances, rings, spiral, debrisRain } from './attacks.js';
 
 const PLATE_SHARE = 0.1;          // each plate holds this fraction of max HP (4 x 0.1 = the whole first phase)
 const CORE_SHUT = 0, CORE_OPEN = 1, CORE_PULSE = 2, CORE_HOT = 3;
 
-export const COLOSSUS = { id: 'colossus', kind: 'main', name: 'THE COLOSSUS', title: 'SIEGE FORTRESS', hp: 1800, phases: [0.6, 0.3], homeY: 70, bonus: 19000 };
+export const COLOSSUS = { id: 'colossus', kind: 'main', name: 'THE COLOSSUS', title: 'SIEGE FORTRESS', hp: 1650, phases: [0.6, 0.3], homeY: 88, bonus: 19000 };
 
 export default class Colossus extends Boss {
     constructor(game, opts) {
         super(game, COLOSSUS, opts);
         this.hull = this.part('boss_colossus', 0, 0, DEPTH.ENEMY);
         this.core = this.part('boss_colossus_core', 0, 0, DEPTH.ENEMY + 1);
-        this.coreT = this.target(0, 0, 13, 1.25);
-        this.plates = COLOSSUS_PLATES.map(([dx, dy]) => {
+        this.coreT = this.weak(0, 0, 18);           // shut until the four plates are gone
+        this.plates = COLOSSUS_PLATES.map(([px, py]) => {
+            const dx = px * SC, dy = py * SC;
             const spr = this.part('boss_colossus_plate', dx, dy, DEPTH.ENEMY + 1);
-            const t = this.target(dx, dy, 13, 1);
+            const t = this.target(dx, dy, 13 * SC, 1);
             t.plate = { spr, hp: this.maxHp * PLATE_SHARE, max: this.maxHp * PLATE_SHARE, dx, dy };
             return t;
         });
+        // armour: the fortress rim (sides, upper wall and the deck between the upper plates); nothing below the core
+        this.armour(0, -28 * SC, 9 * SC);
+        for (const s of [-1, 1]) {
+            this.armour(s * 57 * SC, 2 * SC, 8 * SC);
+            this.armour(s * 16 * SC, -26 * SC, 7 * SC);
+        }
         this.sync();
     }
 
     get livePlates() { return this.plates.filter((t) => t.alive); }
 
-    /** plates take their own damage; the shut core only sparks. Boss HP drops with plate HP so the bar stays honest. */
+    /** core glow only once the plates are gone */
+    weakOpen(t) { return this.phase > 0 && super.weakOpen(t); }
+
+    /** plates take their own damage; the shut core and the hull only spark. Boss HP drops with plate HP so the bar stays honest. */
     hit(n, t) {
         if (this.invulnerable || this.phase > 0 || !this.alive) return super.hit(n, t);
-        if (t === this.coreT) {
-            if (this.deflectCd <= 0) { this.deflectCd = 120; this.g.fx.hitSpark(t.x, t.y + 6, COLORS[5]); }
+        if (!t.plate) {
+            if (this.deflectCd <= 0) { this.deflectCd = 120; this.g.fx.hitSpark(t.x, t.y + t.r * 0.5, COLORS[5]); }
             return;
         }
         const pl = t.plate;
@@ -78,7 +88,7 @@ export default class Colossus extends Boss {
     move() {
         const t = this.age / 1000;
         this.x = W / 2 + Math.sin(t * 0.25) * (this.phase ? 90 : 60);
-        this.y = this.homeY + Math.sin(t * 0.6) * 4;
+        this.y = this.homeY + Math.sin(t * 0.6) * 2 * SC;
     }
 
     animate() {
@@ -98,7 +108,7 @@ export default class Colossus extends Boss {
         if (!live.length) return 600;
         const shots = 3 + (4 - live.length);
         this.repeat(150, shots, (i) => {
-            for (const t of live) if (t.alive) aimed(this.pool, t.x, t.y + 6, c.px, c.py, { speed: this.sp(1.05), style: S.orbS, damage: this.dmg, offset: (i - (shots - 1) / 2) * 0.05 });
+            for (const t of live) if (t.alive) aimed(this.pool, t.x, t.y + 6 * SC, c.px, c.py, { speed: this.sp(1.05), style: S.orbS, damage: this.dmg, offset: (i - (shots - 1) / 2) * 0.05 });
             this.sfx();
         });
         return shots * 150 + 1100;
@@ -110,10 +120,10 @@ export default class Colossus extends Boss {
     }
 
     /** lanes beneath the lower hull, then heavy orb columns hammer down them */
-    slam() { return hammer(this, [this.x - 34, this.x + 34], { y: this.y + 30, count: 14 }) + 900; }
+    slam() { return hammer(this, [this.x - 34 * SC, this.x + 34 * SC], { y: this.y + 30 * SC, count: 14 }) + 900; }
     slam2() {
         const px = Math.max(30, Math.min(W - 30, this.c.px));
-        return hammer(this, [this.x - 34, this.x + 34, px < this.x ? px - 70 : px + 70], { y: this.y + 30, count: 16, ms: 850 }) + 800;
+        return hammer(this, [this.x - 34 * SC, this.x + 34 * SC, px < this.x ? px - 70 : px + 70], { y: this.y + 30 * SC, count: 16, ms: 850 }) + 800;
     }
 
     coreLances() { return lances(this, { count: this.phase >= 2 ? 5 : 3, spreadDeg: 20, ms: 820 }) + 1000; }
@@ -121,7 +131,7 @@ export default class Colossus extends Boss {
     rain() { rings(this, { times: 1, count: 12, speed: 0.45 }); return debrisRain(this, { count: 20, every: 110 }) + 600; }
 
     overload() {
-        this.g.fx.shockwave(this.x, this.y, COLORS.q, 1);
+        this.g.fx.shockwave(this.x, this.y, COLORS.q, SC);
         return spiral(this, { arms: 6, steps: 32, every: 80, rot: 7, speed: 0.55, style: S.orbS, dir: Math.random() < 0.5 ? 1 : -1 }) + 900;
     }
 }

@@ -33,11 +33,11 @@ Tracks are not rendered to buffers: a `Sequencer` schedules synth voices about a
 just continues, reverb/echo tails included), and every layer is always in time, so intensity can fade layers in and out.
 Main-thread cost is about 1-2.5 ms per bar (measured), 6 ms to start a track.
 
-**Intensity layers** (`setIntensity(0..1)`, see `GATES` in `rig.js`): `pad`, `bass`, `kick` from 0; `arp` from 0.1; `hat`
-0.15; `snare` 0.3; `lead` 0.55; `fx` (toms / ticks / crashes) 0.8. Each fades in over the 0.12 below its gate. The bus
+**Intensity layers** (`setIntensity(0..1)`, see `GATES` in `rig.js`): `pad`, `bass`, `kick`, `arp` from 0; `hat`
+0.06; `snare` 0.3; `lead` 0.55; `fx` (toms / ticks / crashes) 0.8. Each fades in over the 0.12 below its gate. The bus
 low-pass also opens with intensity. **Boss mode** opens everything, opens the filter, adds low end and air.
 In a run (`gameAudio.js`) intensity = 20 % global wave progress + 55 % progress through the current sector + 25 % combo,
-so every new sector starts calm (pad / bass / kick) and fills out as its waves go by.
+so every new sector starts calm (pad / bass / kick / arp) and fills out as its waves go by.
 
 **Beats** come from the sequencer (every quarter note, strength 1 on the downbeat, 0.7 on kicks, 0.35 otherwise);
 `audioReact.onBeat` / `getPulse` hand them out when their audio time arrives. If the tab was hidden the stale ones are dropped.
@@ -91,7 +91,7 @@ replacements for the old sample set (`dash`, `dash-alt`, `enemy-death(-big)`, `f
 ### Mix and anti-fatigue rules
 
 - Signal path: sfx / music buses -> Phaser master volume -> **glue compressor** (-16 dB, 2.5:1: loud sfx pull the music
-  down a little, which keeps it "under" them) -> **limiter** (-4 dB, 20:1) -> output. Music sits around -21 dBFS RMS (peaks
+  down a little, which keeps it "under" them) -> **limiter** (-4 dB, 20:1) -> output. Music sits around -19 to -20 dBFS RMS (peaks
   about -8 dB before the limiter), sfx peak at -3 to -9 dBFS; user sliders scale both (master / music / sound in Settings).
 - `sfx()` rate-limits per key (`RULES` in `sfx.js`: cooldown, voice cap, default pitch jitter), plays extra voices of the
   same key quieter, and drops the lowest-priority sounds (shots, grazes, hover blips) when 20 voices are already sounding.
@@ -143,19 +143,24 @@ Music (full intensity, 3 passes rendered, after the game's master limiter; pre-l
 
 | Track | Length | Peak | RMS | Pre-limiter peak | Pass-to-pass diff | Wrap diff | RMS calm / mid / full |
 |---|---|---|---|---|---|---|---|
-| `title-music` | 34.91 s | -6.0 dBFS | -21.9 dBFS | -11.0 dBFS | -147 dB | -147 dBFS | -23.4 / -22.7 / -21.9 |
-| `sector1` | 32.54 s | -6.9 | -21.7 | -11.9 | -147 | -141 | -23.2 / -22.5 / -21.7 |
-| `sector2` | 29.09 s | -6.8 | -22.5 | -11.8 | -147 | -144 | -23.1 / -22.9 / -22.5 |
-| `sector3` | 40.00 s | -9.9 | -23.0 | -15.1 | -148 | -147 | -23.2 / -23.1 / -23.0 |
-| `sector4` | 25.60 s | -7.0 | -22.8 | -12.0 | -146 | -144 | -23.2 / -23.0 / -22.8 |
-| `boss` | 27.43 s | -4.0 | -21.0 | -8.6 | -146 | -141 | -21.7 / -21.4 / -21.0 |
-| `boss-final` | 25.60 s | -4.1 | -20.6 | -8.7 | -145 | -144 | -21.6 / -21.4 / -20.6 |
+| `title-music` | 34.91 s | -3.8 dBFS | -19.4 dBFS | -8.5 dBFS | -147 dB | -141 dBFS | -20.7 / -20.2 / -19.4 |
+| `sector1` | 32.54 s | -4.7 | -19.2 | -9.4 | -147 | -145 | -20.4 / -20.0 / -19.2 |
+| `sector2` | 29.09 s | -4.6 | -20.1 | -9.3 | -147 | -145 | -20.5 / -20.4 / -20.1 |
+| `sector3` | 40.00 s | -7.5 | -20.5 | -12.6 | -148 | -145 | -20.7 / -20.6 / -20.5 |
+| `sector4` | 25.60 s | -4.7 | -20.3 | -9.5 | -145 | -145 | -20.6 / -20.5 / -20.3 |
+| `boss` | 27.43 s | -2.1 | -18.6 | -6.1 | -145 | -141 | -19.1 / -19.0 / -18.6 |
+| `boss-final` | 25.60 s | -2.1 | -18.3 | -6.2 | -145 | -141 | -19.1 / -18.9 / -18.3 |
 
 - **Loop seam**: a rendered pass is sample-identical to the next one (difference below -140 dB, i.e. float rounding), so the wrap
   from the end of a loop to its start is exactly what the continuing signal does there: no click. (Live play has no wrap at all.)
   The offline renderer rounds the bar to a whole number of samples (tempo error < 0.01 %) to make this exact.
-- **Peaks** are all under -4 dBFS after the limiter (limit for the check: -1 dBFS), no NaN / Inf, DC offset < 0.001, no
-  silent 0.5 s window. RMS sits between -20.6 and -23 dBFS (calm layers up to 1.7 dB lower than full).
+- **Peaks** are all under -2 dBFS after the limiter (limit for the check: -1 dBFS), no NaN / Inf, DC offset < 0.001, no
+  silent 0.5 s window. RMS sits between -18.3 and -20.7 dBFS (calm layers up to 1.3 dB lower than full).
+- **2.2.0 level change** (jam feedback "no background music seemed to be playing"): at the start of a sector only pad / bass /
+  kick played, low-passed at 3.2 kHz, about -23 dBFS RMS and mostly below 200 Hz, which laptop speakers barely reproduce
+  under constant fire. Now the arp and hats are in from intensity 0, the calm low-pass starts at 7 kHz, `MASTER_TRIM` went
+  0.18 -> 0.24 and the default music volume 0.7 -> 0.85: calm sector music is about 2.7 dB louder in the render plus 1.7 dB
+  from the default volume, with the mid / high layers that make it audible.
 - Stings (peak / RMS): `sting-boss` -1.7 / -20.7, `sting-clear` -2.2 / -24.9, `sting-gameover` -7.4 / -19.6,
   `sting-upgrade` -3.1 / -24.5, `sting-victory` -2.2 / -20.1 dBFS.
 - Sfx: 46 recipes, every peak <= -1.9 dBFS (capped at -2) and RMS <= -15.9 dBFS (capped at -16).
@@ -195,7 +200,7 @@ A playtester heard the sound / music "sometimes crackle". Measured, not guessed:
   evidence it is needed.
 - *Music voice envelopes.* Every `dsp.js` voice starts from a 0.0001 floor and ends at the floor before `stop()`; the loop check
   shows a sample-exact seam.
-- *Limiter / glue compressor.* Peaks after the limiter are under -4 dBFS; no clipping in any render.
+- *Limiter / glue compressor.* Peaks after the limiter are under -2 dBFS; no clipping in any render.
 
 If it still happens on a given machine, `ctx.playbackStats.underrunEvents` (Chrome DevTools console:
 `__game.sound.context.playbackStats`) tells whether the audio thread starved, in which case lower the Quality setting or shorten the room.

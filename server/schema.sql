@@ -26,7 +26,9 @@ CREATE TABLE IF NOT EXISTS runs (
     quality TEXT NOT NULL DEFAULT '',
     fps     INTEGER NOT NULL DEFAULT 0,  -- average frame rate during the run
     waves   TEXT NOT NULL DEFAULT '[]',  -- per wave: [wave, ms, hpLost, hits]
-    dmg     TEXT NOT NULL DEFAULT '{}'   -- hull damage by source: { "basic": 20, "beam:pylon": 10 }
+    dmg     TEXT NOT NULL DEFAULT '{}',  -- hull damage by source: { "basic": 20, "beam:pylon": 10 }
+    picks   TEXT NOT NULL DEFAULT '[]',  -- upgrade cards taken: [[wave, "dash:2a"], ...]   (2.2.0, migrations/001)
+    uses    TEXT NOT NULL DEFAULT '{}'   -- defensive module activations: { "dash": 14 }    (2.2.0, migrations/001)
 );
 CREATE INDEX IF NOT EXISTS runs_board ON runs (ranked, mode, day, score DESC, at);
 CREATE INDEX IF NOT EXISTS runs_build ON runs (build, env, at);
@@ -34,7 +36,7 @@ CREATE INDEX IF NOT EXISTS runs_build ON runs (build, env, at);
 CREATE TABLE IF NOT EXISTS events (
     id    INTEGER PRIMARY KEY AUTOINCREMENT,
     at    INTEGER NOT NULL,
-    kind  TEXT NOT NULL,                 -- 'session' | 'error'
+    kind  TEXT NOT NULL,                 -- 'session' | 'start' | 'error'
     build TEXT NOT NULL,
     env   TEXT NOT NULL,
     data  TEXT NOT NULL DEFAULT '{}'

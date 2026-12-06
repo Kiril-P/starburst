@@ -246,3 +246,70 @@ emitter beams are now a fixed band and only the ceiling pylons sweep (tier 2+).
 | best 10-second window | 16789 points/s (a boss kill) | |
 
 Score grows much faster late in a run (combo and sector scaling), so one points-per-second figure is loose early and tight late: hence two limits. Plausible = `score <= 4000 + 6000 * seconds` (about twice the best average) **and** `score <= 4000 + 12000 * wave^2` (wave 20: 4.8 M against the best clear of 3.2 M), at most one wave per 5 s, at most `6 * seconds + 50` kills. Humans can graze and combo better than the bots, so these have headroom on purpose: a false rejection (a real record that never shows up) is worse than a forged score that is plausible anyway. The telemetry report shows rejected runs (`ranked = 0` with a name): check it after launch and loosen the limits if real runs land there.
+
+---
+
+# Pass 3: bigger bosses with armour and weak points (2026-11-14)
+
+Jam feedback: "Bosses could be bigger. If you worry about being easier to hit you can just give them a smaller weak point and
+make the bigger part invulnerable." Every boss rig is now drawn at **2x** (`BOSS_SCALE` in `objects/bosses/Boss.js`, integer so
+the pixel art stays crisp). Every offset a boss uses (parts, hit circles, muzzles, telegraphs, orbits, sway) is written as
+`sprite px * SC`, so the knob scales the whole rig. `homeY` moved so the hull's top sits just under the HUD.
+
+**Armour + weak point.** `Boss.weak(dx, dy, r)` adds the one weak point (`WEAK` = 1.25x damage) with a pulsing magenta glow
+that is shown only while it can be hurt (not while the Prism's eye is shut or the Colossus core is plated). `Boss.armour(...)`
+circles cover the rest of the hull at `ARMOUR` = 0.15x damage. Armour hits show the grey deflect spark and don't flash the
+hull white, so "white flash" means "you hit the weak point". Shots stop at the first circle they touch, so armour never sits
+between the weak point and the angles a player shoots from (straight up and the two diagonals from below). Round bosses
+(Prism, Gyre, Starburst) are armoured on the upper half only. The Colossus keeps its rules: in phase 1 the four plates take
+full damage and the core and hull only spark; once the plates are gone the core is the weak point.
+
+| boss | weak point (world px) | armour circles |
+|---|---|---|
+| Lancer | core gem, r 12 | wings, prongs, spine |
+| Gyre | eye, r 14 | five rim circles (top half + sides) |
+| Bastion | beam lens, r 12 | dome, side hulls, fins |
+| Manta | core gem, r 12 | wings, dorsal fin |
+| Warden | eye, r 15 | pods, shoulders, wingtips, turret deck |
+| Hive | brood sac, r 16 | dome, flanks, hangars |
+| Prism | iris, r 20 (open eye only) | octagon frame (top half + sides) |
+| Tempest | storm eye, r 16 | crown, shield sides, arms, emitters |
+| Colossus | core, r 18 (after the plates) | 4 plates (full damage, phase 1), rim, upper wall |
+| THE STARBURST | eye, r 20 | ring (top half + sides), side rays |
+
+## Measurement
+
+`npm run bot -- --boss <id> --start-wave <w> --profiles skilled,casual --seeds 1,2,3,4,5` (3 ships, 30 fights per boss).
+Start waves: Lancer 3, Gyre 8, Bastion 13, Manta 18, Warden 5, the other main bosses 10, Starburst 20. `__dbg.fight` puts
+mid-bosses on wave 3 and main bosses on wave 5, so the boss HP scale is that wave's while the gear is the start wave's: that's
+why Bastion and Manta die in seconds here. These numbers compare before and after; they are not real fight lengths.
+BEFORE = `6c43009`, served from a second checkout (`--root`). `%hp/min` = share of the boss's HP taken per minute over all
+fights, including the ones the bot lost (the fairest number for the Starburst, which kills most bots).
+
+With the old HP the 2x rigs were 1.5-4x slower to kill (Starburst 23 → 6 %hp/min, Prism 102 → 39, Gyre 433 → 145): the bot
+lines up diagonally as often as straight, and the first armour layout (a closed ring around the eye) ate those shots. After
+opening the lower half of the round bosses, `hp` was scaled by the measured damage-rate ratio:
+
+| boss | hp before → after | kill s before → after (median, kills) | kills | hull lost (median) | %hp/min |
+|---|---|---|---|---|---|
+| Lancer | 800 → 530 | 34 → 33 | 100% → 100% | 10 → 0 | 178 → 182 |
+| Gyre | 850 → 535 | 14 → 12 | 100% → 93% | 0 → 20 | 433 → 464 |
+| Bastion | 950 → 880 | 7 → 7 | 100% → 100% | 0 → 0 | 868 → 887 |
+| Manta | 850 → 480 | 8 → 7 | 100% → 100% | 0 → 0 | 760 → 851 |
+| Warden | 1400 → 940 | 65 → 60 | 97% → 93% | 15 → 20 | 92 → 97 |
+| Hive | 2000 → 1340 | 34 → 34 | 93% → 90% | 5 → 5 | 177 → 160 |
+| Prism | 1500 → 800 | 54 → 55 | 80% → 87% | 40 → 35 | 102 → 100 |
+| Tempest | 2000 → 960 | 36 → 37 | 93% → 97% | 10 → 5 | 159 → 161 |
+| Colossus | 1800 → 1650 | 38 → 37 | 97% → 100% | 0 → 10 | 157 → 162 |
+| THE STARBURST | 3200 → 1550 | 148 → 157 | 17% → 20% | 100 → 100 | 23 → 22 |
+
+Every fight is within 15% of its old length. The bomb still takes a fixed share of max HP, and `BOSSES.hpByWave` is
+unchanged, so the curve across a run stays as tuned in pass 1.
+
+## Needs a human
+
+- **Gyre rams**: the 2x disc is a bigger body; ram hits went from 15 to 23 per 30 fights (median hull lost 0 → 20). The plunge
+  lane widened with it (58 → 106 px) and still covers the whole contact zone, but play it and see if it reads.
+- **Starburst** is 208 px tall at 2x: its top ray tip sits under the HUD and the bottom ray reaches y ≈ 200 (the player keeps the
+  bottom ~45%, the other bosses leave ~55%). Its lances, walls and wells were moved with the hull.
+- Whether ARMOUR 0.15 feels like armour (sparks, slow bar) or just like a slow boss, especially with spread and drones.

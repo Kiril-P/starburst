@@ -4,7 +4,7 @@
 // P3: counter-rotating core spirals and telegraphed prow lances aimed at the player.
 import { W, DEPTH } from '../../config.js';
 import { aimed, fan, ring, lance, style, angleTo, DEG, TAU } from '../patterns.js';
-import Boss from './Boss.js';
+import Boss, { SC } from './Boss.js';
 
 const ORB_M = style('orbM', 'magenta');
 const ORB_S = style('orbS', 'magenta');
@@ -12,18 +12,22 @@ const RING = style('ring', 'magenta');
 const NEEDLE = style('needle', 'amber');
 const NEEDLE_M = style('needle', 'magenta');
 
-const POD_X = 42, POD_Y = 20, CORE_Y = -5, PROW_Y = 32;
+const POD_X = 42 * SC, POD_Y = 20 * SC, CORE_Y = -5 * SC, PROW_Y = 32 * SC;
 
-export const WARDEN = { id: 'warden', kind: 'main', name: 'THE WARDEN', title: 'DREADNOUGHT', hp: 1400, phases: [0.66, 0.33], homeY: 72, bonus: 15000 };
+export const WARDEN = { id: 'warden', kind: 'main', name: 'THE WARDEN', title: 'DREADNOUGHT', hp: 940, phases: [0.66, 0.33], homeY: 86, bonus: 15000 };
 
 export default class Warden extends Boss {
     constructor(game, opts) {
         super(game, WARDEN, opts);
         this.hull = this.part('boss_warden', 0, 0, DEPTH.ENEMY);
-        this.target(0, CORE_Y, 11, 1.25);       // the eye: weak point
-        this.target(0, 16, 13);
-        this.target(-POD_X, 6, 12, 0.8);
-        this.target(POD_X, 6, 12, 0.8);
+        this.weak(0, CORE_Y, 15);                // the eye
+        // armour: wing pods, the shoulders beside the eye, the turret deck above it (nothing under the eye)
+        for (const s of [-1, 1]) {
+            this.armour(s * POD_X, 6 * SC, 13 * SC);
+            this.armour(s * 22 * SC, -2 * SC, 9 * SC);
+            this.armour(s * 56 * SC, 2 * SC, 7 * SC);
+        }
+        this.armour(0, -24 * SC, 10 * SC);
         this.spin = 0;
         this.sync();
     }
@@ -32,7 +36,7 @@ export default class Warden extends Boss {
         const t = this.age / 1000, fast = this.phase >= 2 ? 1.5 : 1;
         if (this.anchored > 0) { this.anchored -= dt; return; }   // holds still while a broadside rakes down
         this.x = W / 2 + Math.sin(t * 0.42 * fast) * 110;
-        this.y = this.homeY + Math.sin(t * 0.9) * 6;
+        this.y = this.homeY + Math.sin(t * 0.9) * 3 * SC;
     }
 
     onPhase(p) { this.hull.anims.timeScale = 1 + p * 0.75; }

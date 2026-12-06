@@ -4,7 +4,7 @@
 // P3: faster, wider orbit; beams + counter spirals; telegraphed NOVA (charge frame -> huge ring burst).
 import { W, DEPTH } from '../../config.js';
 import { fan, ring, style, angleTo, DEG, TAU } from '../patterns.js';
-import Boss from './Boss.js';
+import Boss, { SC } from './Boss.js';
 
 const ORB_S = style('orbS', 'magenta');
 const ORB_M = style('orbM', 'magenta');
@@ -12,9 +12,10 @@ const ORB_L = style('orbL', 'magenta');
 const RING = style('ring', 'magenta');
 const NEEDLE_M = style('needle', 'magenta');
 const SHARDS = 4;
+const ORBIT = 44 * SC;      // shard orbit radius (phase 3 breathes 50 +- 2 sprite px)
 const F_OPEN = 0, F_PULSE = 1, F_CHARGE = 2, F_SHUT = 3;
 
-export const PRISM = { id: 'prism', kind: 'main', name: 'THE PRISM', title: 'EYE OF THE VOID', hp: 1500, phases: [0.66, 0.33], homeY: 96, bonus: 18000 };
+export const PRISM = { id: 'prism', kind: 'main', name: 'THE PRISM', title: 'EYE OF THE VOID', hp: 800, phases: [0.66, 0.33], homeY: 84, bonus: 18000 };
 
 export default class Prism extends Boss {
     constructor(game, opts) {
@@ -22,10 +23,15 @@ export default class Prism extends Boss {
         this.eye = this.part('boss_prism', 0, 0, DEPTH.ENEMY);
         this.shards = [];
         for (let i = 0; i < SHARDS; i++) this.shards.push(this.part('boss_prism_shard', 0, 0, DEPTH.ENEMY + 1));
-        this.target(0, 0, 16, 1);
+        this.weak(0, 0, 20, 1);                  // the iris (only while open: Prism.shut = invulnerable)
+        // armour: the octagon frame around the eye, open across the bottom half so the iris can be hit from below and the lower diagonals
+        for (const deg of [0, 45, 90, -90, -45]) {
+            const a = (deg - 90) * DEG;
+            this.armour(Math.round(Math.cos(a) * 25 * SC), Math.round(Math.sin(a) * 25 * SC), 10 * SC);
+        }
         this.orbA = 0;          // orbit angle of shard 0
         this.orbW = 0.9;        // rad/s
-        this.orbR = 50;
+        this.orbR = ORBIT;
         this.shut = false;
         this.charging = false;
         this.placeShards();
@@ -45,13 +51,13 @@ export default class Prism extends Boss {
     move(dt) {
         const t = this.age / 1000;
         this.x = W / 2 + Math.sin(t * 0.38) * 80;
-        this.y = this.homeY + Math.sin(t * 0.76) * 12;
+        this.y = this.homeY + Math.sin(t * 0.76) * 5 * SC;
         this.orbA += (this.orbW * dt) / 1000;
     }
 
     animate(dt) {
         if (this.state === 'enter') this.orbA += (2.4 * dt) / 1000;      // shards spin up while it arrives
-        if (this.phase >= 2) this.orbR = 56 + Math.sin(this.age / 300) * 4;
+        if (this.phase >= 2) this.orbR = (50 + Math.sin(this.age / 300) * 2) * SC;
         this.placeShards();
         const f = this.shut ? F_SHUT : this.charging ? F_CHARGE : ((this.age / (this.phase >= 2 ? 160 : 260)) | 0) & 1 ? F_PULSE : F_OPEN;
         if (this.eye.frame.name !== f) this.eye.setFrame(f);
@@ -84,7 +90,7 @@ export default class Prism extends Boss {
     eyeFans() {
         const c = this.c;
         this.repeat(260, 3, (i, x, y) => {
-            fan(this.pool, x, y + 6, angleTo(x, y, c.px, c.py), { speed: this.sp(0.95), style: ORB_M, damage: this.dmg, count: this.n(this.phase ? 7 : 5), spread: this.phase ? 70 : 50 });
+            fan(this.pool, x, y + 6 * SC, angleTo(x, y, c.px, c.py), { speed: this.sp(0.95), style: ORB_M, damage: this.dmg, count: this.n(this.phase ? 7 : 5), spread: this.phase ? 70 : 50 });
             this.sfx();
         });
         return 1400;
@@ -104,7 +110,7 @@ export default class Prism extends Boss {
         this.shut = true;
         this.orbW = 0.5;
         for (let k = 0; k < SHARDS; k++) {
-            this.warn.line(warn, { follow: (it) => { const a = this.shardAngle(k); it.a = a; it.x = this.x + Math.cos(a) * (this.orbR + 10); it.y = this.y + Math.sin(a) * (this.orbR + 10); } });
+            this.warn.line(warn, { follow: (it) => { const a = this.shardAngle(k); it.a = a; it.x = this.x + Math.cos(a) * (this.orbR + 10 * SC); it.y = this.y + Math.sin(a) * (this.orbR + 10 * SC); } });
         }
         this.g.audio.play('phase-shift', { vol: 0.5, rate: 0.6 });
         this.after(warn, () => {
@@ -112,7 +118,7 @@ export default class Prism extends Boss {
             this.repeat(every, Math.round(dur / every), (i, x, y) => {
                 for (let k = 0; k < SHARDS; k++) {
                     const a = this.shardAngle(k);
-                    this.pool.spawn(x + Math.cos(a) * (this.orbR + 6), y + Math.sin(a) * (this.orbR + 6), a, this.sp(1.6), NEEDLE_M, { damage: this.dmg });
+                    this.pool.spawn(x + Math.cos(a) * (this.orbR + 6 * SC), y + Math.sin(a) * (this.orbR + 6 * SC), a, this.sp(1.6), NEEDLE_M, { damage: this.dmg });
                 }
                 // phase 3: a slow counter-spiral from the eye between the beams
                 if (this.phase >= 2 && i % 6 === 0) ring(this.pool, x, y, { speed: this.sp(0.4), style: ORB_S, damage: this.dmg, count: 4, offset: -this.orbA * 1.5 + Math.PI / 4 });
@@ -127,7 +133,7 @@ export default class Prism extends Boss {
     nova() {
         const ms = 1100;
         this.charging = true;
-        this.warn.ring(ms, { r: 70, follow: (it) => { it.x = this.x; it.y = this.y; } });
+        this.warn.ring(ms, { r: 70 * SC, follow: (it) => { it.x = this.x; it.y = this.y; } });
         this.g.fx.flash(0xffb547, 0.1, 160);
         this.after(ms, () => {
             this.charging = false;

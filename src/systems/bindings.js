@@ -11,7 +11,7 @@ import { virtualDown } from './virtualKeys.js';
 export const ACTIONS = ['up', 'down', 'left', 'right', 'fire', 'dash', 'shield', 'phase'];
 export const ACTION_LABEL = {
     up: 'MOVE UP', down: 'MOVE DOWN', left: 'MOVE LEFT', right: 'MOVE RIGHT',
-    fire: 'FIRE', dash: 'DASH', shield: 'FORCEFIELD', phase: 'PHASE SHIFT'
+    fire: 'FIRE', dash: 'ABILITY', shield: 'ABILITY (ALT)', phase: 'ABILITY (ALT 2)'
 };
 export const DEFAULT_BINDINGS = {
     up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'],

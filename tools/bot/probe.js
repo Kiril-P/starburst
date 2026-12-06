@@ -140,7 +140,7 @@
             if (!p.alive) P.death = rec;
         });
         W(g.loot, 'collect', (f) => function (p) { P.pickups[p.type] = (P.pickups[p.type] || 0) + 1; return f.call(this, p); });
-        W(g.player, 'tryAbility', (f) => function (id) { const cd = this.cd[id]; f.call(this, id); if (this.cd[id] > cd) P.abil[id]++; });
+        W(g.player, 'tryAbility', (f) => function (id) { const m = this.module, n = m ? this.uses[m] : 0; f.call(this, id); if (m && this.uses[m] > n) P.abil[m]++; });
         P.t0 = P.vt;
         P.lastState = null;
         P.live = live;

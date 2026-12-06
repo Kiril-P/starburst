@@ -1,5 +1,5 @@
 // In-game HUD (layout from docs/concept-art/01): wave + sector top-left, score + combo top-right, segmented HP bar
-// bottom-left, three ability slots with radial cooldown bottom-centre, optional quest tracker bottom-right, optional
+// bottom-left, the defensive-module slot with radial cooldown bottom-centre, optional quest tracker bottom-right, optional
 // boss bar top-centre. Plus announce() banners and toast() notices.
 //
 // hud.update(state) is called every frame by the Game scene with:
@@ -133,21 +133,24 @@ export default class Hud {
 
     // --- bottom-centre: abilities -------------------------------------------------------------------------------
     buildAbilities() {
-        const s = this.scene, y = H - 27, gap = 44;
-        const defs = [['dash', 'icon_dash', 'cyan', 'SHIFT'], ['forcefield', 'icon_forcefield', 'cyan', 'Z'], ['phase', 'icon_phase', 'magenta', 'X']];
-        // connector lines between the rings, like the concept's hardware rail
+        // one defensive module at a time (systems/upgrades.js): one ring in the middle of the rail. The three slots share
+        // the spot and only the held module's is shown (a locked ring until the first one is picked).
+        const s = this.scene, y = H - 27;
+        const defs = [['dash', 'icon_dash', 'cyan', 'SHIFT'], ['forcefield', 'icon_forcefield', 'cyan', 'SHIFT'], ['phase', 'icon_phase', 'magenta', 'SHIFT']];
         const g = this.add(s.add.graphics());
         g.fillStyle(COLORS.n, 1);
-        g.fillRect(W / 2 - gap - 70, y, 50, 1); g.fillRect(W / 2 + gap + 20, y, 50, 1);
-        g.fillRect(W / 2 - gap + 18, y, gap - 36, 1); g.fillRect(W / 2 + 18, y, gap - 36, 1);
+        g.fillRect(W / 2 - 88, y, 70, 1); g.fillRect(W / 2 + 18, y, 70, 1);
         g.fillStyle(COLORS.c, 1);
-        g.fillRect(W / 2 - gap - 70, y - 2, 1, 5); g.fillRect(W / 2 + gap + 69, y - 2, 1, 5);
+        g.fillRect(W / 2 - 88, y - 2, 1, 5); g.fillRect(W / 2 + 87, y - 2, 1, 5);
         this.slots = defs.map(([name, icon, ramp, key], i) => {
-            const slot = new AbilitySlot(s, W / 2 + (i - 1) * gap, y, i, { icon, ramp, key });
+            const slot = new AbilitySlot(s, W / 2, y, i, { icon, ramp, key });
             this.add(...slot.objects);
             slot.name = name;
+            slot.setVisible(i === 0);
             return slot;
         });
+        this.shownSlot = this.slots[0];
+        this.chargePip = this.add(s.add.rectangle(W / 2 + 13, y - 13, 3, 3, COLORS.b).setOrigin(0, 0).setVisible(false));
     }
 
     // --- bottom-right: quest tracker ----------------------------------------------------------------------------
@@ -216,7 +219,10 @@ export default class Hud {
         this.updateScore(st, dt);
         this.updateHp(st, dt);
         const ab = st.abilities || {};
-        for (const slot of this.slots) slot.update(ab[slot.name], dt);
+        const held = this.slots.find((sl) => ab[sl.name]?.unlocked) ?? this.slots[0];
+        if (held !== this.shownSlot) { this.shownSlot.setVisible(false); held.setVisible(true); this.shownSlot = held; }
+        held.update(ab[held.name], dt);
+        this.chargePip.setVisible((ab[held.name]?.charges ?? 0) >= 2);   // TWIN DASH: second charge ready
         this.updateQuest(st.quest);
         this.updateBoss(st.boss ?? this.bossInfo, dt);
     }

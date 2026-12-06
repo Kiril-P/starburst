@@ -7,6 +7,12 @@ import { TEXT, nine, uiTween, uiDelay } from './widgets.js';
 
 const BAND_H = 46;
 
+/**
+ * How long a message must stay up to be read mid-fight (jam feedback: banners and tips vanished before players could read
+ * them while dodging). About 1.2 s to notice it plus ~65 ms per character, capped so a long line can't hog the screen.
+ */
+export const readMs = (text, min = 0) => Math.max(min, Math.min(5200, 1200 + 65 * String(text).replace(/\s+/g, ' ').length));
+
 export class Banner {
     constructor(scene, y = Math.round(H * 0.3)) {
         this.scene = scene;
@@ -31,6 +37,7 @@ export class Banner {
 
     show(title, sub = '', ms = 1800) {
         this.stopAll();
+        ms = readMs(`${title} ${sub}`, ms);
         const { title: t, sub: s, ghostC, ghostM, lineT, lineB, band } = this;
         const hasSub = !!sub;
         [t, ghostC, ghostM].forEach((o) => { o.setText(title); centerText(o, W / 2, hasSub ? -6 : 0); });
@@ -73,8 +80,11 @@ export class Banner {
                 onUpdate: (v) => { const n = Math.round(sub.length * v); if (s.text.length !== n) s.setText(sub.slice(0, n)); }
             }));
         }
+        // 3b) a long hold: once the title has been seen, thin the dark band so it hides less of the playfield
+        if (ms > 2400) push(uiDelay(this.scene, 1500, () => push(uiTween(this.scene, { ms: 300, steps: 4, onUpdate: (v) => band.setAlpha(0.7 - 0.4 * v) }))));
         // 4) out: title wipes away to the right, lines retract, band fades
         push(uiDelay(this.scene, Math.max(700, ms - 300), () => {
+            const a0 = band.alpha;
             push(uiTween(this.scene, {
                 ms: 300, steps: 8, onUpdate: (v) => {
                     const cut = Math.round(tw * v);
@@ -83,7 +93,7 @@ export class Banner {
                     const lw = Math.round(lineW * (1 - v)) & ~1;
                     lineT.setPosition(W / 2 - lw / 2, -(BAND_H >> 1)).setSize(lw, 1);
                     lineB.setPosition(W / 2 - lw / 2, (BAND_H >> 1) - 1).setSize(lw, 1);
-                    band.setAlpha(0.7 * (1 - v));
+                    band.setAlpha(a0 * (1 - v));
                 },
                 onComplete: () => { this.c.setVisible(false); s.setAlpha(1); }
             }));
@@ -105,6 +115,7 @@ export class Toasts {
 
     show(text, color = TEXT.white, ms = 1500) {
         const scene = this.scene;
+        ms = readMs(text, ms);
         const label = pxText(scene, 0, 0, text, { color });
         const w = Math.max(24, Math.ceil(label.width) + 16), h = 16;
         const c = scene.add.container(Math.round(W / 2 - w / 2), this.y).setDepth(DEPTH.HUD + 4).setScrollFactor(0);
