@@ -91,7 +91,9 @@ export default class Player {
     /** apply a picked upgrade id (see systems/upgrades.js) */
     applyUpgrade(id) {
         if (id === 'heal') { this.hp = this.maxHp; return; }
-        if (id === 'hull') { this.maxHp = Math.round(this.maxHp * 1.2); this.hp = this.maxHp; return; }
+        // HULL PLATING: +15% of the ship's starting hull per plate (additive, not compounding) and only the new plate
+        // arrives whole, so REPAIR stays the pick when damaged (it used to be x1.2 + full repair: strictly better)
+        if (id === 'hull') { const add = Math.round((this.baseMaxHp ??= this.maxHp) * 0.15); this.maxHp += add; this.hp += add; return; }
         if (id === 'thrusters') { const lv = ++this.levels.thrusters; this.speedBonus += ABILITIES.thrusters.bonus[lv - 1] ?? 0; return; }
         const br = parseBranch(id);
         if (br) {

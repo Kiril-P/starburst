@@ -176,7 +176,7 @@ export default class Game extends Phaser.Scene {
     }
 
     announceUpgrade(opt) {
-        if (opt.id === 'heal' || opt.id === 'hull') { this.hud.toast('HULL REPAIRED', '#b7ff4a'); return; }
+        if (opt.id === 'heal' || opt.id === 'hull') { this.hud.toast(opt.id === 'hull' ? 'HULL PLATED' : 'HULL REPAIRED', '#b7ff4a'); return; }
         if (opt.id === 'thrusters') { this.hud.toast('THRUSTERS UPGRADED', '#b7ff4a'); return; }
         if (opt.tag === 'SYNERGY' || opt.id.startsWith('w:')) { this.hud.toast(`${opt.title} ${opt.tag === 'SYNERGY' ? 'SYNERGY' : 'ONLINE'}`, opt.tag === 'SYNERGY' ? '#ffb547' : '#39e7ff'); return; }
         const br = parseBranch(opt.id);

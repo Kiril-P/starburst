@@ -313,3 +313,45 @@ unchanged, so the curve across a run stays as tuned in pass 1.
 - **Starburst** is 208 px tall at 2x: its top ray tip sits under the HUD and the bottom ray reaches y ≈ 200 (the player keeps the
   bottom ~45%, the other bosses leave ~55%). Its lances, walls and wells were moved with the hull.
 - Whether ARMOUR 0.15 feels like armour (sparks, slow bar) or just like a slow boss, especially with spread and drones.
+
+---
+
+# Pass 4: late-game tension after 2.2 (2026-12-08)
+
+2.2 (one defensive module, branching upgrades, 2x bosses) left the second half of a run soft. Measured on 30 bot runs
+per build (normal difficulty, casual + skilled, 3 ships x 5 seeds). The bot was the same for both columns except one fix:
+its skilled card picker treated HULL PLATING as a repair, which is no longer true after this pass (`tools/bot/brain.js`).
+
+| | before (2.2.0) | after | target |
+|---|---|---|---|
+| skilled: beat the final (of all skilled runs) | 10/15 (67 %) | 9/15 (60 %) | 30-50 % |
+| final fight (median s, kills) | 79 | 129 | 120-180 |
+| main bosses at waves 10/15 (median s) | Tempest 26, Prism 32, Colossus 31, Hive 36 | 36, 39, 39, 42 | 40-90 |
+| where runs end (share of runs that played the wave) | 5: 10 %, 11: 12 %, 14: 25 %, 17: 20 %, 20: 8 % | 5: 10 %, 14: 10 %, 17: 26 %, 20: 36 % | rising to the final |
+| hull lost in the final (median, kills) | 66 | 121 | |
+| casual median wave (normal / speedy / tank) | 12 / 5 / 17 | 11 / 5 / 17 | 5-9 |
+| skilled median wave, speedy | 14 | 20 | |
+
+Waves 1-4 were left alone: 3-18 hull lost per wave, 3 % die at the Lancer (wave 3) and screenshots of wave 4 (the busiest
+early wave, up to 27 ships in formations) read cleanly. The early game was already readable; the problem was the back half,
+where the final was the softest fight of the run instead of its peak.
+
+## Changes
+
+| knob | before | after | why |
+|---|---|---|---|
+| HULL PLATING card | max hull x1.2 (compounding) **and full repair** | +15 % of the starting hull per plate, no repair | It beat REPAIR outright and is offered every time once the module and thrusters are maxed, so late runs stacked ~2x hull at full health. Now it's a choice: grow, or heal. |
+| `BOSSES.hpByWave` 10 / 15 / 18 / 20 | 1.3 / 2.4 / 4 / 10 | 1.6 / 3.1 / 4.6 / 15 | late fights ended before their patterns cycled; the final took 79 s |
+| Tempest / Hive base HP | 960 / 1340 | 1500 / 1650 | Tempest died in 19-26 s taking no damage, even after the wave scaling |
+| speedy hull (and its menu bar) | 80 | 90 | the skilled bot's speedy runs ended ~6 waves before the others |
+
+Rounds: (1) HULL + wave HP 10/15/18/20 = 1.6/3.1/4.6/13 + speedy; (2) Tempest/Hive HP; (3) bot HULL fix, re-measured;
+(4) final 13 -> 15 (107 s -> 129 s). Raw data: `tmp/bot/base.jsonl`, `tmp/bot/after4.jsonl` (gitignored).
+
+## Still for a human
+
+- Skilled final win rate 60 % is above the band, but 15 runs give about +-15 points and the bot fires its module with
+  perfect timing. Earlier notes predicted humans win less; check before raising `hpByWave[20]` again.
+- Endless reuses `hpByWave` per loop, so endless bosses are ~20-50 % tougher than in 2.2.0 (not measured).
+- Casual speedy still dies around the Warden (wave 5). That may be the casual bot not using speed; play it.
+- HULL PLATING: check the card reads as a trade-off ("+15% of your starting hull. Does not repair").

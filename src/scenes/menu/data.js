@@ -10,7 +10,7 @@ export const SHIP_INFO = {
     },
     speedy: {
         name: 'NOVA DART', cls: 'SPEEDY', desc: 'LIGHTNING FAST, REDUCED DEFENCES',
-        stats: { hp: 0.4, damage: 0.5, speed: 1.0, fireRate: 1.0 },
+        stats: { hp: 0.5, damage: 0.5, speed: 1.0, fireRate: 1.0 },   // bars = (hp - 40) / 100: 90 hull
         accent: COLORS.L, accentDark: COLORS.l, accentCss: PALETTE.L
     },
     tank: {
