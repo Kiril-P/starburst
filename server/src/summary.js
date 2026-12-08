@@ -2,10 +2,10 @@
 // compared with the bot: per wave how many runs reached it, how long it took, how much hull it cost, and what killed.
 // Optional query: ?build=<prefix> to look at one build, ?days=<n> (default 30).
 
-export async function summary(db, url) {
+export async function summary(db, url, now = Date.now()) {
     const days = Math.min(365, Math.max(1, Number(url.searchParams.get('days')) || 30));
     const build = (url.searchParams.get('build') || '').replace(/[^0-9A-Za-z.+-]/g, '');
-    const since = Date.now() - days * 864e5;
+    const since = now - days * 864e5;
     const where = 'env = \'prod\' AND at >= ?1 AND build LIKE ?2';
     const args = [since, build + '%'];
     const all = async (sql) => (await db.prepare(sql).bind(...args).all()).results;

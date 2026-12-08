@@ -28,7 +28,7 @@
     "bot": "node tools/bot.mjs",
     "bot:report": "node tools/bot/report.mjs",
     "compliance": "node tools/compliance.mjs",
-    "test:server": "node --test server/test",
+    "test:server": "node --test server/test/*.test.mjs",
     "test:online": "node tools/online-smoke.mjs",
     "server:dev": "node server/dev.mjs",
     "telemetry": "node tools/telemetry-report.mjs"

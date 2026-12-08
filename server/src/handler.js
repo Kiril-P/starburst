@@ -82,7 +82,7 @@ export async function handle(req, env, now = Date.now()) {
         if (req.method === 'GET' && url.pathname === '/v1/admin/summary') {
             const token = env.ADMIN_TOKEN, got = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
             if (!token || !safeEq(token, got)) return json({ ok: false, why: 'auth' }, 401);
-            return json({ ok: true, ...(await summary(env.DB, url)) });
+            return json({ ok: true, ...(await summary(env.DB, url, now)) });
         }
         if (req.method === 'POST' && (url.pathname === '/v1/run' || url.pathname === '/v1/event')) {
             if (await limited(req, env)) return json({ ok: false, why: 'rate' }, 429);
