@@ -1,7 +1,7 @@
 // Per-run accessibility options, applied once by Game.create via applyRunAccess(scene):
 //   ASSIST MODE (Settings): slower enemy bullets, +50% hull, wider graze window. Clearly labelled on the HUD for the whole
 //   run, and save.leaderboardEligible is false while it is on so a future leaderboard never receives assisted scores.
-// Mouse aim lives in systems/mouseAim.js (created by Player) and bullet contrast in art/highContrast.js (BulletPool).
+// Bullet contrast lives in art/highContrast.js (BulletPool). The ship always fires straight up (no mouse aim).
 import { W, DEPTH } from '../config.js';
 import { PLAYER } from './tuning.js';
 import { save } from './Save.js';
@@ -12,14 +12,13 @@ export const ASSIST = { bulletSpeed: 0.75, hp: 1.5, graze: 1.8 };
 const BASE_GRAZE = PLAYER.grazeRadius;
 
 /**
- * Dev console: __access.state() shows the run's options; __access.set({ aim: 'mouse', bullets: 'cb', assist: true })
+ * Dev console: __access.state() shows the run's options; __access.set({ bullets: 'cb', assist: true })
  * saves them (they apply from the next run: __game.scene.getScene('Game').scene.restart()).
  */
 function installDevHelpers() {
     window.__access = {
-        state: () => ({ aim: save.aimMode, bullets: save.bulletContrast, assist: save.assist, graze: PLAYER.grazeRadius, leaderboardEligible: save.leaderboardEligible, bindings: save.bindings }),
-        set({ aim, bullets, assist } = {}) {
-            if (aim) save.aimMode = aim;
+        state: () => ({ bullets: save.bulletContrast, assist: save.assist, graze: PLAYER.grazeRadius, leaderboardEligible: save.leaderboardEligible, bindings: save.bindings }),
+        set({ bullets, assist } = {}) {
             if (bullets) save.bulletContrast = bullets;
             if (assist !== undefined) save.assist = assist;
             return this.state();

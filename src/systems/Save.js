@@ -40,8 +40,6 @@ export const save = {
     // accessibility / controls (see systems/bindings.js, systems/access.js)
     get bindings() { const b = json('keyBindings', {}); return Object.keys(b).length ? b : null; },
     set bindings(v) { set('keyBindings', JSON.stringify(v)); },
-    get aimMode() { return str('aimMode', 'move') === 'mouse' ? 'mouse' : 'move'; },   // 'move' | 'mouse'
-    set aimMode(v) { set('aimMode', v); },
     get bulletContrast() { return oneOf('bulletContrast', ['off', 'hc', 'cb'], 'off'); },
     set bulletContrast(v) { set('bulletContrast', v); },
     get assist() { return str('assist', '0') === '1'; },

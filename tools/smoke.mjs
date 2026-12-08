@@ -84,7 +84,14 @@ async function step(name, fn) {
 
 // menu rows: START 0, DAILY 1, HANGAR 2, ACHIEVEMENTS 3, RECORDS 4, QUESTS 5, SETTINGS 6, DIFFICULTY 7
 async function openMenuItem(i, sceneKey) {
-    for (let j = 0; j < i; j++) await key('ArrowDown');
+    // steer by the menu's real cursor, not a press count: MenuNav is created 60 ms after the menu appears and a button
+    // sliding in under the (headless) mouse pointer takes hover focus, so counted presses landed one row off on slow CI
+    await until(() => !!__game.scene.getScene('MainMenu')?.nav, 'main menu nav');
+    for (let n = 0; n < 20; n++) {
+        const cur = await ev(() => __game.scene.getScene('MainMenu').nav.i);
+        if (cur === i) break;
+        await key(cur < i ? 'ArrowDown' : 'ArrowUp');
+    }
     await key('Enter');
     await inScene(sceneKey);
 }

@@ -1,4 +1,4 @@
-// node --test server/test  (needs Node 22.13+ for node:sqlite)
+// npm run test:server  (needs Node 22.13+ for node:sqlite)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../src/handler.js';
@@ -158,4 +158,13 @@ test('2.2: picks / module uses are stored and summarised, closed-tab runs and ru
     assert.equal(s.totals.closes, 1);
     assert.equal(s.picks.find((p) => p.card === 'dash:2a').n, 1);
     assert.equal(s.uses[0].module, 'dash');
+});
+
+test('migrations bring a 2.1 database to exactly the columns of schema.sql', () => {
+    const cols = (d, t) => d.raw.prepare(`PRAGMA table_info(${t})`).all().map((c) => [c.name, c.type, c.notnull, c.dflt_value]);
+    const fresh = openDb();
+    const old = openDb(':memory:', new URL('./fixtures/schema-2.1.sql', import.meta.url));   // openDb runs migrations
+    for (const t of ['runs', 'events']) assert.deepEqual(cols(old, t), cols(fresh, t));
+    const idx = (d) => d.raw.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' ORDER BY name").all().map((r) => ({ ...r }));
+    assert.deepEqual(idx(old), idx(fresh));
 });

@@ -130,8 +130,5 @@ export const CONTRACT = {
     ...Object.fromEntries(['first_blood', 'exterminator', 'grazer', 'needle', 'combo8', 'combo16', 'wave5', 'wave10', 'wave20',
         'boss1', 'boss3', 'score50k', 'score250k', 'untouchable', 'clutch', 'speedy5', 'tank5', 'hard5', 'daily', 'veteran',
         'investor', 'fleet', 'locked'].map((id) => [`ach_${id}`, [16, 16, 1]])),
-    icon_credit: [16, 16, 1], icon_firerate: [16, 16, 1], icon_damage: [16, 16, 1], icon_graze: [16, 16, 1],
-
-    // --- access.js (owner: controls) ---------------------------------------------------------------
-    reticle: [11, 11, 1]            // mouse-aim crosshair, centre origin
+    icon_credit: [16, 16, 1], icon_firerate: [16, 16, 1], icon_damage: [16, 16, 1], icon_graze: [16, 16, 1]
 };
