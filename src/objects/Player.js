@@ -59,7 +59,6 @@ export default class Player {
         this.queued = { ability: false, fire: false };
         for (const action of ['dash', 'shield', 'phase']) this.input.onPress(action, () => { this.queued.ability = true; });
         this.input.onPress('fire', () => { this.queued.fire = true; });
-        this.mouse = null;   // shooting is always straight up the screen
     }
 
     createSprites(scene) {
@@ -137,10 +136,9 @@ export default class Player {
         if (this.controllable) {
             if (q.ability) { q.ability = false; this.tryAbility(); }
         } else q.ability = q.fire = false;
-        this.mouseAiming = !!this.mouse && this.controllable && this.mouse.update();
         this.move(s);
         this.fireTimer -= dt;
-        if (this.controllable && (this.keys.fire.isDown || q.fire || (this.mouseAiming && this.mouse.firing)) && this.fireTimer <= 0) {
+        if (this.controllable && (this.keys.fire.isDown || q.fire) && this.fireTimer <= 0) {
             q.fire = false;
             this.fireTimer = this.fireRate;
             const nose = this.ship.height / 2 - 1;
@@ -295,7 +293,6 @@ export default class Player {
 
     destroy() {
         this.input.destroy();
-        this.mouse?.destroy();
         for (const o of [this.ship, this.flame, this.dot, this.shield, ...this.ghosts]) o.destroy();
     }
 }
