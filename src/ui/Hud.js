@@ -232,7 +232,10 @@ export default class Hud {
         const target = Math.max(0, st.score | 0);
         if (target < this.scoreShown) this.scoreShown = target;
         else if (target > this.scoreShown) this.scoreShown = Math.min(target, this.scoreShown + Math.ceil((target - this.scoreShown) * Math.min(1, dt / 90)));
-        if (this.scoreShown !== v.score) {
+        // a Text change re-renders and re-uploads its texture: while counting up, 20 updates a second (the last one lands)
+        this.scoreWait = (this.scoreWait || 0) - dt;
+        if (this.scoreShown !== v.score && (this.scoreShown === target || this.scoreWait <= 0)) {
+            this.scoreWait = 50;
             v.score = this.scoreShown;
             this.scoreText.setText(fmtNum(this.scoreShown));
             this.scoreText.x = this.scoreRight - Math.ceil(this.scoreText.width);

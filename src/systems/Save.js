@@ -4,11 +4,18 @@
 import { SHIPS } from '../config.js';
 const DIFFICULTIES = ['easy', 'normal', 'hard'];
 const MAX_NUM = 1e12;   // far above any real score / credit count, far below precision loss
-const raw = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };   // storage can throw (blocked / sandboxed iframe)
+// The per-frame settings (volumes, effects, quality) are cached: they are read on every sound and every frame, and
+// localStorage.getItem is a synchronous storage call. set() updates the cache; another tab's write arrives as a
+// 'storage' event and drops it. Progress keys are always read fresh (tools edit them directly).
+const HOT = new Set(['masterVolume', 'musicVolume', 'soundVolume', 'screenShake', 'flashEffects', 'glow', 'quality', 'autoLow', 'showFps', 'bulletContrast', 'assist']);
+const cache = new Map();
+const rawRead = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };   // storage can throw (blocked / sandboxed iframe)
+const raw = (k) => { if (!HOT.has(k)) return rawRead(k); if (!cache.has(k)) cache.set(k, rawRead(k)); return cache.get(k); };
+if (typeof window !== 'undefined') window.addEventListener('storage', () => cache.clear());
 const num = (k, d, min = 0, max = MAX_NUM) => { const v = parseFloat(raw(k)); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
 const str = (k, d) => raw(k) || d;
 const oneOf = (k, list, d) => { const v = str(k, d); return list.includes(v) ? v : d; };
-const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* storage unavailable */ } };
+const set = (k, v) => { if (HOT.has(k)) cache.set(k, String(v)); try { localStorage.setItem(k, String(v)); } catch (e) { /* storage unavailable */ } };
 const kind = (v) => Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v;
 // JSON values: a corrupt entry, or one of the wrong kind (array vs object vs number ...), falls back to the default
 // instead of breaking the menu. Own "__proto__" keys from hostile JSON are dropped.
@@ -16,6 +23,8 @@ const clean = (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) dele
 const json = (k, d) => { try { const v = JSON.parse(raw(k)); return kind(v) === kind(d) ? clean(v) : d; } catch (e) { return d; } };
 
 export const save = {
+    /** drop cached settings: only needed after writing a setting to localStorage directly (devtools, test tools) */
+    reloadSettings() { cache.clear(); },
     get masterVolume() { return num('masterVolume', 1, 0, 1); },
     set masterVolume(v) { set('masterVolume', v); },
     get musicVolume() { return num('musicVolume', 0.85, 0, 1); },
