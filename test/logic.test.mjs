@@ -7,7 +7,7 @@ const store = new Map();
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() };
 
 const { nextWaveIntel } = await import('../src/objects/waveIntel.js');
-const { scriptFor, waveTip } = await import('../src/objects/waveScripts.js');
+const { scriptFor, waveTip, applyScript } = await import('../src/objects/waveScripts.js');
 const { isMainBossWave, isMidBossWave, isFinalWave, isBossWave } = await import('../src/objects/waves.js');
 const { submitRun, topRuns, BOARD_SIZE } = await import('../src/systems/leaderboard.js');
 const { dateKey } = await import('../src/systems/rng.js');
@@ -34,6 +34,10 @@ test('endless waves reuse the scripts but not the first-loop tutorial tips', () 
     assert.equal(waveTip(21), 'ENDLESS  LOOP 2');
     assert.equal(waveTip(41), 'ENDLESS  LOOP 3');
     assert.ok(!nextWaveIntel(21).includes('STRAIGHT UP'));
+    const cfg = (w) => applyScript({ duration: 30000, max: 8, opener: null, spawns: [] }, w, 1);
+    assert.ok(cfg(1).events.some((e) => e.tip));
+    assert.ok(!cfg(21).events.some((e) => e.tip));
+    assert.equal(cfg(21).events.length, cfg(1).events.length - 1);
     for (let w = 1; w <= 20; w++) if (!isBossWave(w)) assert.ok(scriptFor(w), `wave ${w} has a script`);
 });
 
@@ -52,7 +56,10 @@ test('local daily board: a run on an older seed (started before midnight) is not
     store.clear();
     assert.equal(submitRun('daily', { score: 800, wave: 6, ship: 'normal' }, 1, '2000-01-01'), 0);
     assert.equal(topRuns('daily').length, 0);
-    assert.equal(submitRun('daily', { score: 700, wave: 5, ship: 'normal' }, 2, dateKey()), 1);
+    const today = dateKey();
+    const rank = submitRun('daily', { score: 700, wave: 5, ship: 'normal' }, 2, today);
+    if (dateKey() !== today) return;   // the test itself straddled midnight
+    assert.equal(rank, 1);
     assert.deepEqual(topRuns('daily').map((e) => e.score), [700]);
 });
 

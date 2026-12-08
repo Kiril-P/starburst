@@ -97,7 +97,7 @@ export default class RunMeta {
         const s = this.snapshot(), a = this.sectorStart;
         checkAchievements(s);
         g.scene.launch('SectorComplete', {
-            sector: wave / BOSS_EVERY, boss: this.bossName, timeMs: this.sectorMs,
+            sector: Math.ceil(wave / BOSS_EVERY), boss: this.bossName, timeMs: this.sectorMs,
             score: s.score - a.score, kills: s.kills - a.kills, graze: s.graze - a.graze, maxCombo: s.maxCombo,
             hull: Math.round((g.player.hp / g.player.maxHp) * 100), total: s.score,
             credits: creditsForRun(s, this.info.mode, this.diff.id).total

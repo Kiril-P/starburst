@@ -10,10 +10,10 @@ const PUSH = (forms) => ({ end: 9000, banner: ['FINAL PUSH', 'HOLD ON'], surge: 
 export const SCRIPTS = {
     1: { name: 'FIRST CONTACT', sub: 'YOUR SHOT FIRES STRAIGHT UP', clear: 'GOOD START', durMul: 1,
         spawns: [['basic', 2300]], opener: 'line',
-        events: [{ at: 4500, toast: 'GRAZE BULLETS TO BUILD COMBO', color: '#39e7ff' }, { pct: 0.6, form: 'line' }] },
+        events: [{ at: 4500, toast: 'GRAZE BULLETS TO BUILD COMBO', color: '#39e7ff', tip: true }, { pct: 0.6, form: 'line' }] },
     2: { name: 'INTERCEPTORS', sub: 'THEY FLY IN FORMATION', clear: 'FORMATION BROKEN',
         spawns: [['basic', 2600], ['f:vee', 7000], ['f:sweep', 11000, 9000]], opener: 'vee',
-        events: [{ at: 7000, toast: 'CHAIN KILLS FAST FOR COMBO', color: '#39e7ff' }, { pct: 0.55, toast: 'RAIDERS CROSS THE SCREEN. SHOOT ON THE MOVE', form: 'crossfire' }, { pct: 0.8, form: ['sweep', 'vee'] }] },
+        events: [{ at: 7000, toast: 'CHAIN KILLS FAST FOR COMBO', color: '#39e7ff', tip: true }, { pct: 0.55, toast: 'RAIDERS CROSS THE SCREEN. SHOOT ON THE MOVE', form: 'crossfire' }, { pct: 0.8, form: ['sweep', 'vee'] }] },
     4: { name: 'CROSSFIRE', sub: 'NEEDLES JOIN THE WALL', clear: 'SECTOR EDGE REACHED',
         spawns: [['basic', 2000], ['spread', 3600, 5000], ['f:vee', 9000], ['f:crossfire', 13000, 9000]], opener: 'wall',
         events: [
@@ -113,6 +113,6 @@ export function applyScript(cfg, wave, spawnF) {
     cfg.spawns = sc.spawns.map(([type, every, delay]) => ({ type, every: every * f, delay }));
     cfg.reserve = 0;
     cfg.opener = sc.opener;
-    cfg.events = sc.events ?? [];
+    cfg.events = (sc.events ?? []).filter((ev) => !(ev.tip && wave > 20));   // tutorial toasts only on the first loop
     return cfg;
 }

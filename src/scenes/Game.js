@@ -26,6 +26,8 @@ import { applyRunAccess } from '../systems/access.js';
 import RunLog from '../systems/runlog.js';
 import { submitRun, trackRun } from '../systems/telemetry.js';
 import { settleRun } from '../systems/runResult.js';
+import { online } from '../systems/net.js';
+import { openSubPanel } from './menu/accessRows.js';
 import Player from '../objects/Player.js';
 import Beams from '../objects/beams.js';
 import BulletPool from '../objects/BulletPool.js';
@@ -273,8 +275,19 @@ export default class Game extends Phaser.Scene {
             // past the final boss (Victory -> CONTINUE), quitting ends a won run: pay it out like Victory's MAIN MENU does
             save.recordRun(Math.floor(end.score), end.wave);
             settleRun(end);
-            if (!this.runlog.done) submitRun(this.runlog.finish('win', end), save.callsign);
+            const tele = this.runlog.done ? null : this.runlog.finish('win', end);
+            // first ranked-eligible run ever: ask for the callsign first, like Victory and GameOver do
+            if (tele && online() && !tele.assist && tele.score > 0 && !save.callsign) {
+                openSubPanel(this, 'MenuCallsign');
+                this.scene.get('MenuCallsign').events.once('shutdown', () => { submitRun(tele, save.callsign); this.leaveToMenu(); });
+                return;
+            }
+            if (tele) submitRun(tele, save.callsign);
         } else if (this.runlog.ms > 5000 && !this.runlog.done) submitRun(this.runlog.finish('quit', end));   // abandoned runs are balance data too
+        this.leaveToMenu();
+    }
+
+    leaveToMenu() {
         thaw(this, this.frozen);
         this.audio.stop();
         wipeTo(this, 'MainMenu');
