@@ -2,6 +2,7 @@
 // i-frames, and ONE defensive module (dash / forcefield / phase, levelled along branches: systems/upgrades.js). Ships never rotate: bank frames 1/2 show left/right motion.
 // Visual juice that involves other systems (fx, sound, HUD) is requested through `hooks` so this class
 // stays about the ship itself.
+import { touchWanted } from '../ui/TouchControls.js';
 import Phaser from 'phaser';
 import { W, H, DEPTH } from '../config.js';
 import { PLAYER, SHIPS, ABILITIES, SPEED_SCALE, DIAGONAL_FACTOR } from '../systems/tuning.js';
@@ -54,7 +55,8 @@ export default class Player {
         this.input = new GameInput();
         this.keys = this.input.keys;   // { left, right, up, down, fire, ... }.isDown
         // one module, one key: the HUD shows the primary ABILITY key; the two alternates (old Z / X) fire it too
-        for (const id of MODULE_IDS) this.hudAbilities[id].key = this.input.label('dash');
+        // touch players press the on-screen button, so a keyboard key under the HUD ring would only confuse
+        for (const id of MODULE_IDS) this.hudAbilities[id].key = touchWanted() ? ' ' : this.input.label('dash');
         // presses are queued from key events (not polled with JustDown) so a tap shorter than a frame still counts
         this.queued = { ability: false, fire: false };
         for (const action of ['dash', 'shield', 'phase']) this.input.onPress(action, () => { this.queued.ability = true; });
