@@ -234,7 +234,7 @@ await step('win, CONTINUE into endless, then quit from pause: callsign asked, ru
     await inScene('Victory', 8000);
     await ev(() => __game.scene.getScene('Victory').continueRun());
     await until(() => !__game.scene.isActive('Victory') && __game.scene.isActive('Game'), 'back in the run', 8000);
-    await ev(() => __dbg.scene.quit());
+    await ev(() => { __dbg.scene.setPaused(true); __dbg.scene.quit(); });   // frozen like a real pause-menu quit
     await inScene('MenuCallsign', 5000);
     await ev(() => { localStorage.setItem('callsign', 'END'); __game.scene.stop('MenuCallsign'); });
     await inScene('MainMenu', 10000);

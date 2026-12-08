@@ -45,7 +45,7 @@ export const SCRIPTS = {
     11: { name: 'LOCKDOWN', sub: 'BEAMS LOCK ON AFTER A WARNING', clear: 'LOCKDOWN LIFTED', durMul: 0.72,
         spawns: [['basic', 3200], ['f:crossfire', 14000, 13000], ['sniper', 16000, 28000]], opener: 'lasergate',
         events: [
-            { at: 3500, toast: 'THE LINE LOCKS, THEN FIRES. KEEP MOVING' },
+            { at: 3500, toast: 'THE LINE LOCKS, THEN FIRES. KEEP MOVING', tip: true },
             { pct: 0.32, toast: 'SEEKER DRONES. SHOOT THEM OR ARC AWAY', form: 'hunt' },
             { pct: 0.55, banner: ['WALL EMITTERS', 'BEAMS FROM THE SIDES'], form: 'crossbeam' },
             { pct: 0.75, form: ['turretline'] },
@@ -63,7 +63,7 @@ export const SCRIPTS = {
     14: { name: 'GAUNTLET', sub: 'GUNS, SHIELDS, BEAMS AND SNIPERS', clear: 'GAUNTLET RUN', durMul: 0.8,
         spawns: [['turret', 11000, 7000], ['basic', 3000], ['shield', 15000, 8000], ['sniper', 13000, 16000], ['f:crossfire', 17000, 20000]], opener: 'lasergate',
         events: [
-            { pct: 0.2, toast: 'SHOOT THE ESCORTS FIRST', form: 'escort' },
+            { pct: 0.2, toast: 'SHOOT THE ESCORTS FIRST', form: 'escort', tip: true },
             { pct: 0.38, banner: ['CROSSBEAM', 'WALLS AND CEILING'], form: ['crossbeam', 'hunt'], gapMs: 3200 },
             { pct: 0.58, form: ['wall', 'escort'], gapMs: 3500 },
             PUSH(['wall', 'lasergate', 'pincer:spread'])
@@ -113,6 +113,11 @@ export function applyScript(cfg, wave, spawnF) {
     cfg.spawns = sc.spawns.map(([type, every, delay]) => ({ type, every: every * f, delay }));
     cfg.reserve = 0;
     cfg.opener = sc.opener;
-    cfg.events = (sc.events ?? []).filter((ev) => !(ev.tip && wave > 20));   // tutorial toasts only on the first loop
+    // `tip` toasts teach (first loop only): past wave 20 the toast goes, the rest of the event (a formation) stays
+    cfg.events = (sc.events ?? []).map((ev) => {
+        if (!ev.tip || wave <= 20) return ev;
+        const { toast, color, tip, ...rest } = ev;
+        return Object.keys(rest).some((k) => !['at', 'pct', 'end'].includes(k)) ? rest : null;
+    }).filter(Boolean);
     return cfg;
 }

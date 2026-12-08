@@ -183,8 +183,11 @@ export default class BossDirector {
         const sub = kind === 'mini' ? `BONUS +${fmtNum(bonus)}` : `BOSS BONUS +${fmtNum(bonus)}   HULL REPAIRED`;
         g.hud.announce(`${d.name.replace('THE ', '')} DOWN`, sub, 2600);
         this.stage.lift();
-        if (kind === 'final') g.runlog.won = true;   // set now: a quit during the 2.6 s banner still counts as a win
-        if (kind === 'final') { g.time.delayedCall(2600, () => { if (this.boss === b) this.victory(); }); return; }
+        if (kind === 'final') {
+            g.runlog.won = true;   // beaten now: a quit or a stray death during the 2.6 s banner still ends a won run
+            g.time.delayedCall(2600, () => { if (this.boss === b && !g.dying && !g.leaving) this.victory(); });
+            return;
+        }
         g.time.delayedCall(1000, () => { if (this.boss === b) { this.clear(); g.waves.bossDefeated(); } });
     }
 

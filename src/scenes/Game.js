@@ -83,6 +83,7 @@ export default class Game extends Phaser.Scene {
         this.dying = false;
         this.god = false;
         this.paused = false;
+        this.leaving = false;   // scene instances are reused across RETRY
         this.pauseMenu = new PauseMenu(this, { onResume: () => this.setPaused(false), onQuit: () => this.quit() });
         this.lastPauseToggle = 0;
         this.input.keyboard.on('keydown-ESC', () => this.setPaused(!this.paused));
@@ -270,6 +271,8 @@ export default class Game extends Phaser.Scene {
     }
 
     quit() {
+        if (this.leaving) return;
+        this.leaving = true;   // also stops a pending final-boss victory() from opening Victory on the way out
         const end = { score: this.combat.score, wave: this.waves.wave, stats: this.combat.stats };
         if (this.runlog.won) {
             // past the final boss (Victory -> CONTINUE), quitting ends a won run: pay it out like Victory's MAIN MENU does

@@ -37,7 +37,8 @@ test('endless waves reuse the scripts but not the first-loop tutorial tips', () 
     const cfg = (w) => applyScript({ duration: 30000, max: 8, opener: null, spawns: [] }, w, 1);
     assert.ok(cfg(1).events.some((e) => e.tip));
     assert.ok(!cfg(21).events.some((e) => e.tip));
-    assert.equal(cfg(21).events.length, cfg(1).events.length - 1);
+    assert.equal(cfg(21).events.length, cfg(1).events.length - 1);   // wave 1's tip is a bare toast: dropped
+    assert.ok(cfg(34).events.some((e) => e.form === 'escort' && !e.toast));   // wave 14's tip rides a formation: kept, silent
     for (let w = 1; w <= 20; w++) if (!isBossWave(w)) assert.ok(scriptFor(w), `wave ${w} has a script`);
 });
 
