@@ -19,6 +19,16 @@ const HEAL_FRAC = { mini: 0.25, main: 0.5, final: 1 };
 const SPARK_CAP = 60;
 const BULLET_POINTS = 10;
 export const ENDLESS = { enemyHealth: 1.25, enemySpawn: 0.9, damage: 1.15, density: 1.1 };   // per final boss beaten
+
+/** one endless step (a final beaten): the run gets a notch harder. Also used by the balance bot to start past wave 20. */
+export function applyEndlessStep(g) {
+    const d = g.diff, c = g.enemyCtx;
+    g.endless = (g.endless || 0) + 1;
+    d.enemyHealth *= ENDLESS.enemyHealth;
+    d.enemySpawn *= ENDLESS.enemySpawn;
+    c.damage *= ENDLESS.damage;
+    c.density *= ENDLESS.density;
+}
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export default class BossDirector {
@@ -203,12 +213,8 @@ export default class BossDirector {
 
     /** Victory -> CONTINUE: resume the run in endless mode, a notch harder each time */
     continueEndless() {
-        const g = this.g, d = g.diff, c = g.enemyCtx;
-        g.endless = (g.endless || 0) + 1;
-        d.enemyHealth *= ENDLESS.enemyHealth;
-        d.enemySpawn *= ENDLESS.enemySpawn;
-        c.damage *= ENDLESS.damage;
-        c.density *= ENDLESS.density;
+        const g = this.g;
+        applyEndlessStep(g);
         g.scene.resume();
         g.hud.toast(`ENDLESS MODE  ${g.endless > 1 ? 'LV ' + g.endless : ''}`, '#ffb547', 2400);
         g.waves.bossDefeated();

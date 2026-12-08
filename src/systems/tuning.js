@@ -85,7 +85,7 @@ export const WAVES = {
 // run (weapon levels, secondaries, synergies), and main bosses 2-3 are shuffled between waves 10 and 15, so the HP
 // multiplier is set by the WAVE the fight happens on. Tuned with the balance bot (docs/BALANCE.md).
 export const BOSSES = {
-    hpByWave: { 3: 0.5, 5: 1.1, 8: 1.2, 10: 1.6, 13: 4.5, 15: 3.1, 18: 4.6, 20: 15 },   // past wave 20: the same wave of the loop ((w-1)%20+1) x (1 + cycle x cycleHp)
+    hpByWave: { 3: 0.5, 5: 1.1, 8: 1.2, 10: 1.6, 13: 4.5, 15: 3.1, 18: 4.6, 20: 15 },   // past wave 20: the same wave of the loop ((w-1)%20+1) x (1 + cycle x cycleHp; finals: finalCycleHp)
     cycleHp: 0.6,                                                       // endless: each pass through the roster
     finalCycleHp: 0.2                                                   // endless: each later STARBURST (it also gets ENDLESS.enemyHealth, denser and faster fire)
 };

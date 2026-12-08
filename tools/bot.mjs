@@ -4,7 +4,9 @@
 //
 //   node tools/bot.mjs [--ships normal,speedy,tank] [--diffs easy,normal,hard] [--profiles casual,skilled]
 //                      [--seeds 1,2,3] [--par 8] [--max-wave 20] [--out tmp/bot/run.jsonl] [--url http://...]
-//                      [--start-wave N]   (skip ahead with __dbg; the bot gets that many waves' worth of upgrades)
+//                      [--start-wave N]   (skip ahead with __dbg; the bot gets that many waves' worth of upgrades; past 20
+//                                          it also applies one endless step per final skipped)
+//                      [--endless]        (press CONTINUE on Victory and play on until --max-wave)
 //                      [--boss id]        (fight one boss by id from wave 1 gear + start-wave upgrades)
 //                      [--render-every 30] [--chrome PATH] [--quiet]
 //                      [--trace] (log the pilot's state twice a second)  [--shots DIR] (screenshot every 20s of game time)
@@ -20,9 +22,12 @@ const get = (n, d) => { const i = a.indexOf(n); return i < 0 ? d : a[i + 1]; };
 const list = (n, d) => get(n, d).split(',').filter(Boolean);
 const ships = list('--ships', 'normal,speedy,tank'), diffs = list('--diffs', 'normal'), profiles = list('--profiles', 'casual,skilled');
 const seeds = list('--seeds', '1,2,3').map(Number);
-const par = Number(get('--par', '8')), maxWave = Number(get('--max-wave', '20')), startWave = Number(get('--start-wave', '0'));
+const par = Number(get('--par', '8')), startWave = Number(get('--start-wave', '0'));
+// default: play up to the next final (20, or 40, 60 ... when starting in an endless loop)
+const maxWave = Number(get('--max-wave', String(Math.max(20, Math.ceil(startWave / 20) * 20))));
 const endless = a.includes('--endless');
 const bossId = get('--boss', ''), trace = a.includes('--trace'), shots = get('--shots', ''), renderEvery = Number(get('--render-every', '120')), quiet = a.includes('--quiet');
+if (bossId && startWave > 20) { console.error('--boss fights a loop-1 boss; for an endless fight use --start-wave alone (e.g. --start-wave 40)'); process.exit(2); }
 const dbg = (...m) => { if (process.env.BOT_DEBUG) console.log(new Date().toISOString().slice(11, 19), ...m); };
 const out = get('--out', `tmp/bot/run-${Date.now()}.jsonl`);
 fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -156,13 +161,8 @@ async function job(o, browser) {
             await page.evaluate(async () => {
                 const { rollOptions } = await import('/src/systems/upgrades.js');
                 window.__botRoll = (g, boss) => rollOptions(g.player.levels, Math.random, g.arsenal, { boss });
-                const { ENDLESS } = await import('/src/objects/bosses/BossDirector.js');
-                // BossDirector.continueEndless without the scene resume / wave advance (the skip does that)
-                window.__botEndless = (g) => {
-                    g.endless = (g.endless || 0) + 1;
-                    g.diff.enemyHealth *= ENDLESS.enemyHealth; g.diff.enemySpawn *= ENDLESS.enemySpawn;
-                    g.enemyCtx.damage *= ENDLESS.damage; g.enemyCtx.density *= ENDLESS.density;
-                };
+                // the game's own endless step (Victory -> CONTINUE), without the scene resume / wave advance (the skip does that)
+                window.__botEndless = (await import('/src/objects/bosses/BossDirector.js')).applyEndlessStep;
             });
             await page.evaluate(skipAhead, o);
         }
