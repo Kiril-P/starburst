@@ -14,7 +14,10 @@ const BUTTONS = [
 
 // set at module load, so a pad connected while the game was still loading counts too
 let padSeen = false;
-if (typeof window !== 'undefined') window.addEventListener('gamepadconnected', () => { padSeen = true; });
+if (typeof window !== 'undefined') {
+    window.addEventListener('gamepadconnected', () => { padSeen = true; });
+    window.addEventListener('gamepaddisconnected', () => { padSeen = !!navigator.getGamepads?.().some((p) => p && p.connected); });
+}
 
 export default class GamepadBridge {
     constructor() {

@@ -11,14 +11,21 @@ import puppeteer from 'puppeteer-core';
 import { findChrome } from './lib/browser.mjs';
 
 const a = process.argv.slice(2);
-const get = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+const get = (k, d) => {
+    const i = a.indexOf(k);
+    if (i < 0) return d;
+    if (a[i + 1] === undefined || a[i + 1].startsWith('--')) { console.error(`${k} needs a value`); process.exit(2); }
+    return a[i + 1];
+};
 const url = get('--url', 'http://127.0.0.1:5173');
 const rate = +get('--rate', 6);
 const secs = +get('--secs', 12);
 const scenes = get('--scenes', 'wave18,final,endless,spray').split(',');
-const gpu = get('--gpu', 'd3d11');   // the real GPU: a throttled CPU should not also have to rasterise WebGL (swiftshader)
+// the real GPU: a throttled CPU should not also have to rasterise WebGL (swiftshader is the fallback where there is none)
+const gpu = get('--gpu', { win32: 'd3d11', darwin: 'metal' }[process.platform] ?? 'swiftshader');
 const out = get('--out', 'tmp/perf/run.json');
 const qual = get('--quality', 'low');   // pinned: AUTO would switch HIGH -> LOW part-way through a measurement
+if (!['low', 'high'].includes(qual)) { console.error('--quality must be low or high'); process.exit(2); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SCENES = {
@@ -44,13 +51,16 @@ for (const n of scenes) if (!SCENES[n]) { console.error(`unknown scene ${n} (hav
 const save = () => { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(results, null, 1)); };
 
 const browser = await puppeteer.launch({
-    executablePath: findChrome(), headless: 'new',
-    args: [`--use-angle=${gpu}`, '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--window-size=915,412']
+    executablePath: findChrome(get('--chrome')), headless: 'new',
+    args: [`--use-angle=${gpu}`, '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--window-size=915,412',
+        // as chromeArgs() in lib/browser.mjs: Linux runners can't use Chrome's user-namespace sandbox
+        ...(process.env.CI || process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : [])]
 });
 const results = { rate, secs, gpu, quality: qual, renderer: '', scenes: {} };
 try {
     for (const name of scenes) {
         const p = await browser.newPage();
+        try {
         // Galaxy S22 landscape: 915x412 CSS px at DPR ~2.6
         await p.setViewport({ width: 915, height: 412, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, isLandscape: true });
         const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -79,11 +89,16 @@ try {
         const st = await p.evaluate(() => { const s = __dbg.state(); return { bullets: s.bullets, shots: s.shots, enemies: s.enemies, wave: s.wave, boss: s.boss?.name }; });
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
         results.scenes[name] = { ...summarise(frames), state: st, top: offenders(profile), game: culprits(profile), errors: errs };
+        } catch (e) {
+            results.failed = [...(results.failed || []), `${name}: ${e.message}`];
+            process.exitCode = 1;
+        }
         await p.close();
         save();   // after every scene, so a later failure keeps what was measured
     }
 } finally { await browser.close(); }
 console.log(`CPU x${rate}, ${secs}s per scene, quality ${qual}, renderer: ${results.renderer}`);
+for (const f of results.failed || []) console.log(`FAILED ${f}`);
 for (const [n, r] of Object.entries(results.scenes)) {
     console.log(`\n## ${n}  (wave ${r.state.wave}${r.state.boss ? ' ' + r.state.boss : ''}, ${r.state.bullets} bullets, ${r.state.enemies} enemies)`);
     console.log(`frames ${r.n}  avg ${r.avgFps} fps  p50 ${r.p50} ms  p95 ${r.p95} ms  p99 ${r.p99} ms  >20ms ${r.over20}%  >33ms ${r.over33}%`);
@@ -112,9 +127,10 @@ function offenders(profile) {
     profile.samples.forEach((id, i) => {
         const n = byId.get(id), f = n.callFrame;
         if (f.functionName === '(idle)' || f.functionName === '(program)') return;
+        const ms = dt[i + 1] || 0;   // timeDeltas[i] is the gap before sample i; sample i lasted until the next one
         const key = `${f.functionName || '(anon)'}|${f.url.replace(/^.*?\/(src|node_modules)\//, '$1/').replace(/\?.*$/, '')}:${f.lineNumber + 1}`;
-        self.set(key, (self.get(key) || 0) + (dt[i] || 0));
-        busy += dt[i] || 0;
+        self.set(key, (self.get(key) || 0) + ms);
+        busy += ms;
     });
     return [...self.entries()].sort((x, y) => y[1] - x[1]).slice(0, 25)
         .map(([k, v]) => { const [fn, where] = k.split('|'); return { fn, where, pct: +(100 * v / busy).toFixed(1) }; });
@@ -129,13 +145,14 @@ function culprits(profile) {
     let busy = 0;
     profile.samples.forEach((id, i) => {
         const f0 = byId.get(id).callFrame;
-        if (f0.functionName === '(idle)' || f0.functionName === '(program)' || f0.functionName === '(garbage collector)') return;
-        busy += profile.timeDeltas[i] || 0;
+        if (f0.functionName === '(idle)' || f0.functionName === '(program)') return;
+        const ms = profile.timeDeltas[i + 1] || 0;
+        busy += ms;   // GC counts in the total (as in the other table) but is credited to nobody
         for (let cur = id; cur !== undefined; cur = parent.get(cur)) {
             const f = byId.get(cur).callFrame;
             if (!/^https?:\/\/[^/]+\/src\//.test(f.url)) continue;   // the app's own sources, not node_modules/*/src
             const key = `${f.functionName || '(anon)'}|${f.url.replace(/^.*?\/src\//, 'src/').replace(/\?.*$/, '')}:${f.lineNumber + 1}`;
-            tally.set(key, (tally.get(key) || 0) + (profile.timeDeltas[i] || 0));
+            tally.set(key, (tally.get(key) || 0) + ms);
             return;
         }
     });
