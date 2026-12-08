@@ -23,7 +23,7 @@ export const PLAYER = {
 // v1 ship classes (Player.applyShipStats). speed in v1 px/s; accel/decel are v1's per-frame lerp percentages.
 export const SHIPS = {
     normal: { hp: 100, speed: 430, accel: 60, decel: 30, damage: 20, fireRate: 500, accent: 0x39e7ff },
-    speedy: { hp: 80, speed: 550, accel: 80, decel: 50, damage: 15, fireRate: 400, accent: 0xb7ff4a },
+    speedy: { hp: 90, speed: 550, accel: 80, decel: 50, damage: 15, fireRate: 400, accent: 0xb7ff4a },
     tank: { hp: 140, speed: 300, accel: 40, decel: 20, damage: 25, fireRate: 650, accent: 0xffb547 }
 };
 export const DIAGONAL_FACTOR = 0.8;    // v1 normalised diagonals to 80% speed
@@ -85,7 +85,7 @@ export const WAVES = {
 // run (weapon levels, secondaries, synergies), and main bosses 2-3 are shuffled between waves 10 and 15, so the HP
 // multiplier is set by the WAVE the fight happens on. Tuned with the balance bot (docs/BALANCE.md).
 export const BOSSES = {
-    hpByWave: { 3: 0.5, 5: 1.1, 8: 1.2, 10: 1.3, 13: 4.5, 15: 2.4, 18: 4, 20: 10 },   // past wave 20: the wave-20 value (+ cycle)
+    hpByWave: { 3: 0.5, 5: 1.1, 8: 1.2, 10: 1.6, 13: 4.5, 15: 3.1, 18: 4.6, 20: 13 },   // past wave 20: the wave-20 value (+ cycle)
     cycleHp: 0.6                                                        // endless: each pass through the roster
 };
 export const bossHpScale = (wave) => BOSSES.hpByWave[wave] ?? BOSSES.hpByWave[((wave - 1) % 20) + 1] ?? 1;
