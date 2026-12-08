@@ -9,6 +9,7 @@ import { uiSfx } from '../../systems/sfx.js';
 import { save } from '../../systems/Save.js';
 import { online } from '../../systems/net.js';
 import OverlayScene from './OverlayScene.js';
+import { bindHint, lastInput } from '../../systems/lastInput.js';
 import { SHIP_INFO } from './data.js';
 import { text, fmt } from './helpers.js';
 import { openSubPanel } from './accessRows.js';
@@ -44,6 +45,7 @@ export default class RecordsPanel extends OverlayScene {
             this.sign = text(this, b.x + 4, b.y + b.h - 8, '', { size: 8, color: PALETTE[4] });
             this.sign.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.editCallsign());
             this.root.add(this.sign);
+            bindHint(this, this.sign, () => { this.refreshSign(); return this.sign.text; });
             this.refreshSign();
         }
         for (const k of ['LEFT', 'A']) this.input.keyboard.on(`keydown-${k}`, () => this.step(-1));
@@ -56,7 +58,11 @@ export default class RecordsPanel extends OverlayScene {
 
     onKey(key) { if (online() && key.toLowerCase() === 'c') this.editCallsign(); }
 
-    refreshSign() { this.sign.setText(`CALLSIGN ${save.callsign || '---'}   [C] CHANGE`); }
+    /** the change hint follows the input: [C] on a keyboard, TAP on touch, none on a pad (no button sends C) */
+    refreshSign() {
+        const k = lastInput();
+        this.sign.setText(`CALLSIGN ${save.callsign || '---'}${k === 'keyboard' ? '   [C] CHANGE' : k === 'touch' ? '   TAP TO CHANGE' : ''}`);
+    }
 
     editCallsign() {
         openSubPanel(this, 'MenuCallsign');

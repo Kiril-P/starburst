@@ -23,7 +23,7 @@ export default class SysOverlay extends Phaser.Scene {
         // created on touch devices, or the first time a touchscreen laptop is touched; shown only while touch is the input in use
         this.touch = touchWanted() ? new TouchControls(this) : null;
         // sync right away, so the touch that switched the input reaches the (now visible) controls in the same event
-        this.offInput = onInputChange((k) => { if (k === 'touch' && !this.touch) this.touch = new TouchControls(this); this.syncTouch(); });
+        this.offInput = onInputChange((k) => { if (k === 'touch' && !this.touch) this.touch = new TouchControls(this); if (this.syncTouch()) this.touch.setModule(this.run.player.module); });
         this.events.once('shutdown', this.offInput);
         this.events.once('destroy', this.offInput);
         // window blur covers alt-tab and clicking outside; 'hidden' covers tab switches (Phaser also stops the loop)

@@ -2,13 +2,14 @@
 // key names, a pad shows pad buttons and a phone shows nothing it can't press. It starts from the device guess
 // (coarse pointer -> touch) and switches on the first real event of another kind:
 //   keyboard: a trusted keydown (pads and touch controls send synthetic keys tagged `virtualAction`, see virtualKeys.js)
-//   touch:    a pointerdown whose pointerType is 'touch'
+//   touch:    a pointerdown whose pointerType is 'touch' or 'pen'
 //   gamepad:  markInput('gamepad') from systems/gamepad.js when a button or the stick moves
 const listeners = new Set();
 let current = null;
 let installed = false;
 
-function coarse() {
+/** the device guess: a coarse pointer with touch points (or ?touch=1 for testing) */
+export function coarse() {
     try {
         if (new URLSearchParams(location.search).get('touch') === '1') return true;   // forced (testing)
         return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
@@ -52,13 +53,13 @@ export function installInputTracking() {
     if (installed || typeof window === 'undefined') return;
     installed = true;
     window.addEventListener('keydown', (e) => { if (!e.virtualAction && e.isTrusted !== false && !e.repeat && !NOT_PLAY.test(e.key || '')) markInput('keyboard'); }, true);
-    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') markInput('touch'); }, true);
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') markInput('touch'); }, true);
 }
 
 const WORDS = {
     confirm: { keyboard: 'ENTER', gamepad: 'A', touch: 'TAP' },
     back: { keyboard: 'ESC', gamepad: 'B', touch: 'TAP OUTSIDE' },
-    skip: { keyboard: 'ANY KEY', gamepad: 'ANY BUTTON', touch: 'TAP' },
+    skip: { keyboard: 'ANY KEY', gamepad: 'A', touch: 'TAP' },
     move: { keyboard: 'ARROWS', gamepad: 'STICK', touch: 'TAP' },
     choose: { keyboard: 'LEFT / RIGHT', gamepad: 'D-PAD', touch: 'TAP' }
 };

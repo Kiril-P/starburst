@@ -4,6 +4,7 @@
 import { setVirtualKey, releaseSource } from './virtualKeys.js';
 import { markInput } from './lastInput.js';
 
+const PUSH = 0.75;   // stick deflection that counts as someone using the pad (lastInput)
 const DEAD = 0.4;   // stick dead zone; digital output keeps menus and the ship on the same code path
 const BUTTONS = [
     [0, 'fire'], [7, 'fire'], [1, 'back'], [9, 'back'], [8, 'back'],
@@ -34,9 +35,14 @@ export default class GamepadBridge {
             const [ax, ay] = pad.axes;
             if (ax < -DEAD) want.left = true; else if (ax > DEAD) want.right = true;
             if (ay < -DEAD) want.up = true; else if (ay > DEAD) want.down = true;
-            // a new press (not a held button or a drifting stick) switches the hints to the pad
+            // a new button press or a firm stick push switches the hints to the pad; a held button or a stick drifting
+            // around the dead zone does not
             const held = this.held[src] || (this.held[src] = {});
-            for (const a in want) { setVirtualKey(a, src, want[a]); if (want[a] && !held[a]) markInput('gamepad'); held[a] = want[a]; }
+            for (const a in want) setVirtualKey(a, src, want[a]);
+            const push = Math.max(Math.abs(ax), Math.abs(ay)) > PUSH;
+            if (push && !held.stick) markInput('gamepad');
+            held.stick = push;
+            for (const [i] of BUTTONS) { const on = b(i); if (on && !held[i]) markInput('gamepad'); held[i] = on; }
         }
         for (const src of this.known) if (!seen.has(src)) { releaseSource(src); this.known.delete(src); delete this.held[src]; }
     }
