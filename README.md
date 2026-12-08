@@ -23,7 +23,8 @@ A neon pixel-art bullet hell. Dodge dense bullet patterns, graze for combo, figh
   - Turn on assist mode.
   - Turn off flashes and screen shake.
   - Lower graphics quality and show an FPS counter.
-- **Plays anywhere**: keyboard, gamepad, and touch controls. It installs as an app (PWA) and works offline after the first visit.
+- **Plays anywhere**: keyboard, gamepad, and touch controls, and the hints follow whichever one you used last. It installs as an app (PWA) and works offline after the first visit.
+- **A gentle first minute**: on your first three runs, wave 1 shows how to move and fire, and enemies hold fire for a few seconds until you move (not on Daily Runs).
 - **Boards**: local top 10 (all-time and daily) on every build. Builds with an online API add **WORLD** and **W.DAILY** boards with a 3-letter callsign, and send anonymous run statistics that are used to balance the game. One switch (**Settings → Online**) turns all of that off. Details: [`docs/PRIVACY.md`](docs/PRIVACY.md), backend: [`server/`](server/README.md).
 
 ## Controls
@@ -65,6 +66,7 @@ npm run server:dev       # local API on :8787 (VITE_API_URL=http://localhost:878
 npm run telemetry        # real-player balance report from the API (see server/README.md)
 npm run gif              # re-record docs/media/gameplay.gif (needs ffmpeg)
 npm run icons            # regenerate favicon / PWA icons from the pixel-art source
+node tools/perf.mjs      # frame times + CPU offenders on a throttled phone profile (needs a dev server, see docs/PERF.md)
 npm run compliance       # release checks: asset allowlist, secrets, licence metadata, no dev hooks in dist/ (see docs/COMPLIANCE.md)
 ```
 

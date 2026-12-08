@@ -98,25 +98,67 @@ It also works offline once loaded. Have fun, and tell me your best wave!
 - **Balance pass over the whole game**, tuned with a bot that plays full runs.
 - **Fixes:** audio crackle on busy screens, the BOSSES gallery button in the main menu.
 
-## Devlog post draft: "STARBURST 2.2.1: fairer late game, touch fixes" (not released yet)
+## Devlog post draft: "STARBURST 2.3.0: a proper welcome, a fairer endless, smoother on phones" (draft, not posted)
 
+2.2.1 was never released, so its changes ship here too.
+
+- **New players get a proper welcome.** On your first three runs, wave 1 shows how to move and fire, with hints
+  around your ship in the words of whatever you're holding: keyboard keys, gamepad buttons or touch. Enemies hold
+  their fire for a few seconds, until you make your first move (not on Daily Runs, which everyone plays the same).
+- **Hints follow your input.** Pick up a gamepad and every hint switches to pad buttons. Touch the screen and the
+  touch controls appear. An iPad with a keyboard just works.
+- **Upgrades feel like upgrades.** Picking a card sends a ring out from your ship with the upgrade's name.
+- **Endless mode is a climb, not a wall.** The second STARBURST (wave 40) had twice the first one's health on top of
+  denser fire. Now it's a harder copy of the first final, not a run-ender.
+- **Smoother on phones.** Less work every frame: the score counter, music-reactive glows, settings reads and gamepad
+  polling all got cheaper.
 - **The final boss is a real final again.** HULL PLATING no longer fully repairs (it's +15% hull, so REPAIR is a real
-  choice), and the late bosses have more health. The last stretch is now the hardest part of a run.
+  choice), and the late bosses have more health.
 - **Daily Run is the same run for everyone:** same bosses, and a run that crosses midnight is filed under its own day.
 - **Touch:** one button for your defensive module, a bigger FIRE, and no stray buttons over the intro.
-- **Fixes:** quitting after beating the final now pays out the run, the sector recap no longer appears after mid-bosses,
-  endless mode drops the wave 1 tutorial lines, assist-mode runs stay off the local boards, a "COMBO LOST" notice when a
-  hit breaks a big chain.
+- **Fixes:** quitting after beating the final now pays out the run, the sector recap no longer appears after
+  mid-bosses, assist-mode runs stay off the local boards, a "COMBO LOST" notice when a hit breaks a big chain.
+
+## Changelog
+
+### 2.3.0 (2026-12-08)
+- First-run onboarding: controls card, hints around the ship, grace start (wave 1 of the first 3 runs; no grace on
+  Daily Runs) (#12)
+- Upgrade pick pulse: ring + upgrade name off the ship (#12)
+- Hints and touch controls follow the last-used input: keyboard, gamepad or touch (#9)
+- Endless: the loop-2 final gets +20 % HP per loop instead of +60 % (#10)
+- Performance: per-frame game-code costs cut from ~15 % to ~6 % of main-thread time on a throttled phone profile;
+  `tools/perf.mjs` (#11)
+
+### 2.2.1 (not released on its own; shipped in 2.3.0)
+- CI green again; server migration check; dead code out (#4)
+- Daily run fixes, run settlement on quit after the final, sector recap only after main bosses, unit tests (#5)
+- Balance: HULL PLATING +15 % without repair, more late-boss HP, speedy hull 90 (#6)
+- Touch: one module button, controls hidden over the intro, honest key hints, COMBO LOST (#7)
 
 ## Uploading with butler
 
-`butler` is not on Homebrew under that name (the `butler` cask is an unrelated app). Download it from
-https://broth.itch.zone/butler/darwin-arm64/LATEST/archive/default, then:
+Download butler (see https://itch.io/docs/butler/installing.html; `butler` on Homebrew is an unrelated app):
+https://broth.itch.zone/butler/windows-amd64/LATEST/archive/default on AsusRog,
+https://broth.itch.zone/butler/darwin-arm64/LATEST/archive/default on the Mac. Unzip it onto PATH, then from the repo root:
 
 ```
-butler login                                   # once, opens the browser
+butler login                                   # once per machine, opens the browser
 npm run build:online && npm run compliance -- --require-dist
 butler push dist kirilp/starburst:html5 --userversion "$(node -p "require('./package.json').version")"
+butler status kirilp/starburst:html5           # the new build should show as live after processing
 ```
+
+The live D1 needs `server/migrations/001-picks-uses.sql` (2.2.0+ clients send `picks` and `uses`), and the live
+Worker must be the one that writes them. From `server/`, after `npx wrangler login`:
+
+```
+npx wrangler d1 execute starburst --remote --command "PRAGMA table_info(runs)"   # look for picks and uses
+npx wrangler d1 execute starburst --remote --file migrations/001-picks-uses.sql  # only if BOTH are missing
+npx wrangler deploy                                                              # then the Worker (never before the columns exist)
+```
+
+The migration is two `ALTER TABLE ... ADD COLUMN` lines and is not idempotent: if only one column exists, run only the
+other line with `--command`. Deploying the Worker before the columns exist makes every run INSERT fail.
 
 Page text, tags, screenshots and the devlog are edited in the itch dashboard (butler only uploads files).
