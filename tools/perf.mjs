@@ -3,7 +3,7 @@
 // For each scene it records rAF frame times and a CPU profile, then prints p50/p95/p99, the share of long frames and
 // the functions with the most self time (the "worst offenders").
 //   node tools/perf.mjs [--url http://127.0.0.1:5173] [--rate 6] [--secs 12] [--scenes wave18,final,spray] [--gpu swiftshader]
-//                       [--out tmp/perf/run.json]
+//                       [--quality low|high] [--out tmp/perf/run.json]
 // Run it under `heavy` (it is a headless-browser playthrough). The machine must be otherwise idle for the numbers to mean anything.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +18,7 @@ const secs = +get('--secs', 12);
 const scenes = get('--scenes', 'wave18,final,endless,spray').split(',');
 const gpu = get('--gpu', 'd3d11');   // the real GPU: a throttled CPU should not also have to rasterise WebGL (swiftshader)
 const out = get('--out', 'tmp/perf/run.json');
+const qual = get('--quality', 'low');   // pinned: AUTO would switch HIGH -> LOW part-way through a measurement
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SCENES = {
@@ -43,13 +44,14 @@ const browser = await puppeteer.launch({
     executablePath: findChrome(), headless: 'new',
     args: [`--use-angle=${gpu}`, '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--window-size=915,412']
 });
-const results = { rate, secs, gpu, renderer: '', scenes: {} };
+const results = { rate, secs, gpu, quality: qual, renderer: '', scenes: {} };
 try {
     for (const name of scenes) {
         const p = await browser.newPage();
         // Galaxy S22 landscape: 915x412 CSS px at DPR ~2.6
         await p.setViewport({ width: 915, height: 412, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, isLandscape: true });
         const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+        await p.evaluateOnNewDocument((q) => { try { localStorage.setItem('quality', q); } catch (e) { /* */ } }, qual);
         await p.goto(`${url}/?scene=Game&touch=1`);
         for (let i = 0; i < 150 && !(await p.evaluate(() => !!window.__dbg?.scene?.player)); i++) await sleep(100);
         results.renderer ||= await p.evaluate(() => {
@@ -71,18 +73,20 @@ try {
         const { profile } = await cdp.send('Profiler.stop');
         const st = await p.evaluate(() => { const s = __dbg.state(); return { bullets: s.bullets, shots: s.shots, enemies: s.enemies, wave: s.wave, boss: s.boss?.name }; });
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-        results.scenes[name] = { ...summarise(frames), state: st, top: offenders(profile), errors: errs };
+        results.scenes[name] = { ...summarise(frames), state: st, top: offenders(profile), game: culprits(profile), errors: errs };
         await p.close();
     }
 } finally { await browser.close(); }
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(results, null, 1));
-console.log(`CPU x${rate}, ${secs}s per scene, renderer: ${results.renderer}`);
+console.log(`CPU x${rate}, ${secs}s per scene, quality ${qual}, renderer: ${results.renderer}`);
 for (const [n, r] of Object.entries(results.scenes)) {
     console.log(`\n## ${n}  (wave ${r.state.wave}${r.state.boss ? ' ' + r.state.boss : ''}, ${r.state.bullets} bullets, ${r.state.enemies} enemies)`);
     console.log(`frames ${r.n}  avg ${r.avgFps} fps  p50 ${r.p50} ms  p95 ${r.p95} ms  p99 ${r.p99} ms  >20ms ${r.over20}%  >33ms ${r.over33}%`);
     for (const t of r.top.slice(0, 12)) console.log(`  ${String(t.pct).padStart(5)}%  ${t.fn}  ${t.where}`);
+    console.log('  game code responsible (self time below it, credited to the nearest src/ frame):');
+    for (const t of r.game.slice(0, 12)) console.log(`  ${String(t.pct).padStart(5)}%  ${t.fn}  ${t.where}`);
     if (r.errors.length) console.log('  errors:', r.errors.slice(0, 3));
 }
 
@@ -110,5 +114,28 @@ function offenders(profile) {
         busy += dt[i] || 0;
     });
     return [...self.entries()].sort((x, y) => y[1] - x[1]).slice(0, 25)
+        .map(([k, v]) => { const [fn, where] = k.split('|'); return { fn, where, pct: +(100 * v / busy).toFixed(1) }; });
+}
+
+/** like offenders(), but each sample is credited to the nearest game-code frame (src/) above it: who caused the cost */
+function culprits(profile) {
+    const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+    const parent = new Map();
+    for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
+    const tally = new Map();
+    let busy = 0;
+    profile.samples.forEach((id, i) => {
+        const f0 = byId.get(id).callFrame;
+        if (f0.functionName === '(idle)' || f0.functionName === '(program)' || f0.functionName === '(garbage collector)') return;
+        busy += profile.timeDeltas[i] || 0;
+        for (let cur = id; cur !== undefined; cur = parent.get(cur)) {
+            const f = byId.get(cur).callFrame;
+            if (!/\/src\//.test(f.url)) continue;
+            const key = `${f.functionName || '(anon)'}|${f.url.replace(/^.*?\/src\//, 'src/').replace(/\?.*$/, '')}:${f.lineNumber + 1}`;
+            tally.set(key, (tally.get(key) || 0) + (profile.timeDeltas[i] || 0));
+            return;
+        }
+    });
+    return [...tally.entries()].sort((x, y) => y[1] - x[1]).slice(0, 25)
         .map(([k, v]) => { const [fn, where] = k.split('|'); return { fn, where, pct: +(100 * v / busy).toFixed(1) }; });
 }
