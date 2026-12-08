@@ -17,7 +17,7 @@ export default class AchievementsPanel extends OverlayScene {
         const have = save.achievements;
         const done = ACHIEVEMENTS.filter((a) => a.id in have).length;
         this.hintOff();
-        bindHint(this, this.hint, () => `${done}/${ACHIEVEMENTS.length} UNLOCKED   ${word('back')} BACK`);
+        bindHint(this, this.hint, () => `${done}/${ACHIEVEMENTS.length} UNLOCKED   ${word('back')} BACK`, (t) => setTextKeep(t, t.text));
         this.hint.setColor(done === ACHIEVEMENTS.length ? PALETTE.L : PALETTE.C);
         const g = this.add.graphics();
         this.root.add(g);

@@ -52,7 +52,7 @@ export default class Hangar extends Phaser.Scene {
         this.infoBody = text(this, 26, INFO_Y + 22, '', { size: 8, color: PALETTE[6] }).setDepth(DEPTH.HUD + 1);
         this.msg = text(this, W - 26, INFO_Y + 7, '', { size: 8, origin: [1, 0], color: PALETTE.L }).setDepth(DEPTH.HUD + 1);
         const foot = text(this, W / 2, H - 12, '', { size: 8, origin: [0.5, 0], color: PALETTE[3] }).setDepth(DEPTH.HUD);
-        bindHint(this, foot, (k) => (k === 'touch' ? 'TAP A ROW  BUY / SELECT' : `${word('move', k)}  MOVE     ${word('confirm', k)}  BUY / SELECT     ${word('back', k)}  BACK`));
+        bindHint(this, foot, (k) => (k === 'touch' ? 'TAP A ROW  BUY / SELECT' : `${word('move', k)}  MOVE     ${word('confirm', k)}  BUY / SELECT     ${word('back', k)}  BACK`), (t) => setTextKeep(t, t.text));
 
         this.nav = new MenuNav(this, all, { onChange: (i, b) => this.showInfo(b) });
         this.showInfo(all[0]);

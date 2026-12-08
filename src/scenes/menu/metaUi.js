@@ -1,5 +1,5 @@
 // Small meta-progression read-outs shared by the title screen and the hangar.
-import { word } from '../..//systems/lastInput.js';
+import { word } from '../../systems/lastInput.js';
 import { DEPTH } from '../../config.js';
 import { PALETTE } from '../../art/palette.js';
 import { sfx } from '../../systems/sfx.js';

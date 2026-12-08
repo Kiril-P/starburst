@@ -8,7 +8,7 @@ import { Button } from '../../ui/widgets.js';
 import { uiSfx } from '../../systems/sfx.js';
 import { save } from '../../systems/Save.js';
 import OverlayScene from './OverlayScene.js';
-import { text } from './helpers.js';
+import { text, setTextKeep } from './helpers.js';
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const SLOT_W = 44;
@@ -22,7 +22,7 @@ export default class CallsignPanel extends OverlayScene {
         this.slot = 0;
         this.saved = false;
         this.hintOff();
-        bindHint(this, this.hint, () => `${word('back')}  SKIP`);
+        bindHint(this, this.hint, () => `${word('back')}  SKIP`, (t) => setTextKeep(t, t.text));
         const cx = b.x + b.w / 2, y = b.y + 38;
         this.cursor = this.add.graphics();
         this.root.add(this.cursor);

@@ -14,6 +14,7 @@ const BUTTONS = [
 export default class GamepadBridge {
     constructor() {
         this.known = new Set();
+        this.held = {};   // src -> action -> pressed last poll
         this.want = { up: false, down: false, left: false, right: false, fire: false, back: false, dash: false, shield: false, phase: false };
     }
 
@@ -33,8 +34,10 @@ export default class GamepadBridge {
             const [ax, ay] = pad.axes;
             if (ax < -DEAD) want.left = true; else if (ax > DEAD) want.right = true;
             if (ay < -DEAD) want.up = true; else if (ay > DEAD) want.down = true;
-            for (const a in want) { setVirtualKey(a, src, want[a]); if (want[a]) markInput('gamepad'); }
+            // a new press (not a held button or a drifting stick) switches the hints to the pad
+            const held = this.held[src] || (this.held[src] = {});
+            for (const a in want) { setVirtualKey(a, src, want[a]); if (want[a] && !held[a]) markInput('gamepad'); held[a] = want[a]; }
         }
-        for (const src of this.known) if (!seen.has(src)) { releaseSource(src); this.known.delete(src); }
+        for (const src of this.known) if (!seen.has(src)) { releaseSource(src); this.known.delete(src); delete this.held[src]; }
     }
 }

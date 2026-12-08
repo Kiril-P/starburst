@@ -1,7 +1,7 @@
 // Title screen: logo, ship showcase/select, nav column (START / DAILY RUN / HANGAR / ACHIEVEMENTS / RECORDS / QUESTS /
 // SETTINGS / DIFFICULTY), best run, credits, and the START launch sequence. Panels open as overlay scenes
 // (scenes/menu/*Panel.js) on top of this one; the HANGAR is its own scene (scenes/Hangar.js).
-import { onInputChange } from '../systems/lastInput.js';
+import { onInputChange, bindHint, word } from '../systems/lastInput.js';
 import Phaser from 'phaser';
 import { W, H, DEPTH, SHIPS } from '../config.js';
 import { COLORS, PALETTE } from '../art/palette.js';
@@ -17,7 +17,7 @@ import SkyFx from './menu/SkyFx.js';
 import { createBestRun, createShipInfo } from './menu/InfoPanels.js';
 import { DIFFICULTY_INFO } from './menu/data.js';
 import { playTitleMusic, fadeOutTitleMusic, audioLocked } from './menu/music.js';
-import { text, navButton, fmt } from './menu/helpers.js';
+import { text, navButton, fmt, setTextKeep } from './menu/helpers.js';
 import { addBossGalleryEntry } from './menu/BossGallery.js';
 import { setRunMode, isShipUnlocked } from '../systems/meta.js';
 import { ACHIEVEMENTS, unlockedCount } from '../systems/achievements.js';
@@ -121,6 +121,7 @@ export default class MainMenu extends Phaser.Scene {
         this.footerArrows = [al, ar];
         this.press1 = text(this, STAGE_CX, H - 30, 'PRESS ANY KEY', { font: 'TITLE', size: 8, origin: [0.5, 0], color: PALETTE.w })
             .setDepth(DEPTH.HUD).setVisible(false);
+        bindHint(this, this.press1, (k) => (k === 'touch' ? 'TAP TO START' : `PRESS ${word('skip', k)}`), (t) => setTextKeep(t, t.text));
     }
 
     updateFooter() { lockFooter(this.footerSub, STAGE_CX); }

@@ -43,7 +43,7 @@ export default class DifficultyPanel extends OverlayScene {
             return { l, v, y };
         });
         const foot = text(this, b.x + b.w / 2, b.y + b.h - 6, '', { size: 8, origin: [0.5, 1], color: PALETTE[4] });
-        bindHint(this, foot, (k) => (k === 'touch' ? 'TAP TO CHOOSE' : `${word('choose', k)}  CHOOSE     ${word('confirm', k)}  CONFIRM`));
+        bindHint(this, foot, (k) => (k === 'touch' ? 'TAP TO CHOOSE' : `${word('choose', k)}  CHOOSE     ${word('confirm', k)}  CONFIRM`), (t) => setTextKeep(t, t.text));
         this.root.add(foot);
         this.nav = new MenuNav(this, this.buttons, { horizontal: true, initial: current });
         if (this.nav.i !== current) this.nav.focus?.(current, false);
