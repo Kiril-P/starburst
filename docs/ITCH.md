@@ -104,7 +104,7 @@ It also works offline once loaded. Have fun, and tell me your best wave!
 
 - **New players get a proper welcome.** On your first three runs, wave 1 shows how to move and fire, with hints
   around your ship in the words of whatever you're holding: keyboard keys, gamepad buttons or touch. Enemies hold
-  their fire until you make your first move.
+  their fire for a few seconds, until you make your first move (not on Daily Runs, which everyone plays the same).
 - **Hints follow your input.** Pick up a gamepad and every hint switches to pad buttons. Touch the screen and the
   touch controls appear. An iPad with a keyboard just works.
 - **Upgrades feel like upgrades.** Picking a card sends a ring out from your ship with the upgrade's name.
@@ -138,8 +138,9 @@ It also works offline once loaded. Have fun, and tell me your best wave!
 
 ## Uploading with butler
 
-Download butler from https://broth.itch.zone/butler/LATEST (`windows-amd64` on AsusRog, `darwin-arm64` on the
-Mac; `butler` on Homebrew is an unrelated app), put it on PATH, then from the repo root:
+Download butler (see https://itch.io/docs/butler/installing.html; `butler` on Homebrew is an unrelated app):
+https://broth.itch.zone/butler/windows-amd64/LATEST/archive/default on AsusRog,
+https://broth.itch.zone/butler/darwin-arm64/LATEST/archive/default on the Mac. Unzip it onto PATH, then from the repo root:
 
 ```
 butler login                                   # once per machine, opens the browser
@@ -148,12 +149,16 @@ butler push dist kirilp/starburst:html5 --userversion "$(node -p "require('./pac
 butler status kirilp/starburst:html5           # the new build should show as live after processing
 ```
 
-The live D1 needs `server/migrations/001-picks-uses.sql` (2.2.0+ clients send `picks` and `uses`). Check, then apply
-once (`npx wrangler login` first, from `server/`):
+The live D1 needs `server/migrations/001-picks-uses.sql` (2.2.0+ clients send `picks` and `uses`), and the live
+Worker must be the one that writes them. From `server/`, after `npx wrangler login`:
 
 ```
 npx wrangler d1 execute starburst --remote --command "PRAGMA table_info(runs)"   # look for picks and uses
-npx wrangler d1 execute starburst --remote --file migrations/001-picks-uses.sql  # only if they are missing
+npx wrangler d1 execute starburst --remote --file migrations/001-picks-uses.sql  # only if BOTH are missing
+npx wrangler deploy                                                              # then the Worker (never before the columns exist)
 ```
+
+The migration is two `ALTER TABLE ... ADD COLUMN` lines and is not idempotent: if only one column exists, run only the
+other line with `--command`. Deploying the Worker before the columns exist makes every run INSERT fail.
 
 Page text, tags, screenshots and the devlog are edited in the itch dashboard (butler only uploads files).
