@@ -18,7 +18,7 @@ const DEATH_MS = { mini: 1100, main: 1800, final: 3200 };   // sim ms of chain e
 const HEAL_FRAC = { mini: 0.25, main: 0.5, final: 1 };
 const SPARK_CAP = 60;
 const BULLET_POINTS = 10;
-const ENDLESS = { enemyHealth: 1.25, enemySpawn: 0.9, damage: 1.15, density: 1.1 };   // per final boss beaten
+export const ENDLESS = { enemyHealth: 1.25, enemySpawn: 0.9, damage: 1.15, density: 1.1 };   // per final boss beaten
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export default class BossDirector {

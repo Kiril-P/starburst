@@ -21,6 +21,7 @@ const list = (n, d) => get(n, d).split(',').filter(Boolean);
 const ships = list('--ships', 'normal,speedy,tank'), diffs = list('--diffs', 'normal'), profiles = list('--profiles', 'casual,skilled');
 const seeds = list('--seeds', '1,2,3').map(Number);
 const par = Number(get('--par', '8')), maxWave = Number(get('--max-wave', '20')), startWave = Number(get('--start-wave', '0'));
+const endless = a.includes('--endless');
 const bossId = get('--boss', ''), trace = a.includes('--trace'), shots = get('--shots', ''), renderEvery = Number(get('--render-every', '120')), quiet = a.includes('--quiet');
 const dbg = (...m) => { if (process.env.BOT_DEBUG) console.log(new Date().toISOString().slice(11, 19), ...m); };
 const out = get('--out', `tmp/bot/run-${Date.now()}.jsonl`);
@@ -69,7 +70,11 @@ function drive(frames, o) {
     const P = window.__probe, Bn = window.__brain, sm = window.__game.scene;
     const tick = () => {
         if (sm.isActive('GameOver')) { P.end ??= { result: 'died', wave: P.lastWave }; return true; }
-        if (sm.isActive('Victory')) { P.end = { result: 'victory', wave: P.lastWave }; return true; }
+        if (sm.isActive('Victory')) {
+            // --endless: press CONTINUE like a player going on into endless mode (the run ends at --max-wave)
+            if (o.endless && P.lastWave < o.maxWave) { const v = sm.getScene('Victory'); if (!v.leaving) { P.victories = (P.victories || 0) + 1; v.continueRun(); } return false; }
+            P.end = { result: 'victory', wave: P.lastWave }; return true;
+        }
         const g = sm.getScene('Game');
         if (sm.isActive('SectorComplete')) {
             const s = sm.getScene('SectorComplete');
@@ -110,13 +115,15 @@ function drive(frames, o) {
 function skipAhead(o) {
     const g = window.__dbg.scene, Bn = window.__brain;
     for (let w = 1; w < o.startWave; w++) {
-        const boss = [3, 5, 8, 10, 13, 15, 18, 20].includes(w);
+        const boss = w % 5 === 0 || w % 5 === 3;   // mid + main boss waves, endless loops included
         // same offer shape the game makes (systems/upgrades.js rollOptions), generated through the live scene
         const opts = window.__botRoll(g, boss);
         const i = Bn.pickUpgrade(g, opts);
         if (!g.arsenal.apply(opts[i].id)) g.player.applyUpgrade(opts[i].id);
     }
     if (o.boss) return window.__dbg.fight(o.boss);
+    // starting past wave 20: apply the endless multipliers of each final already beaten, like Victory -> CONTINUE does
+    for (let loop = 0; loop < Math.floor((o.startWave - 1) / 20); loop++) window.__botEndless(g);
     window.__dbg.skipToWave(o.startWave);
 }
 
@@ -149,6 +156,13 @@ async function job(o, browser) {
             await page.evaluate(async () => {
                 const { rollOptions } = await import('/src/systems/upgrades.js');
                 window.__botRoll = (g, boss) => rollOptions(g.player.levels, Math.random, g.arsenal, { boss });
+                const { ENDLESS } = await import('/src/objects/bosses/BossDirector.js');
+                // BossDirector.continueEndless without the scene resume / wave advance (the skip does that)
+                window.__botEndless = (g) => {
+                    g.endless = (g.endless || 0) + 1;
+                    g.diff.enemyHealth *= ENDLESS.enemyHealth; g.diff.enemySpawn *= ENDLESS.enemySpawn;
+                    g.enemyCtx.damage *= ENDLESS.damage; g.enemyCtx.density *= ENDLESS.density;
+                };
             });
             await page.evaluate(skipAhead, o);
         }
@@ -186,7 +200,7 @@ async function job(o, browser) {
 }
 
 const jobs = [];
-for (const diff of diffs) for (const profile of profiles) for (const ship of ships) for (const seed of seeds) jobs.push({ ship, diff, profile, seed, maxWave, startWave, boss: bossId, renderEvery, trace });
+for (const diff of diffs) for (const profile of profiles) for (const ship of ships) for (const seed of seeds) jobs.push({ ship, diff, profile, seed, maxWave, startWave, boss: bossId, renderEvery, trace, endless });
 let next = 0, done = 0;
 const t0 = Date.now();
 // one browser per worker: pages of one browser share a GPU process (SwiftShader) and slow each other down
