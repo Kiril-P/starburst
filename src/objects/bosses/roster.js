@@ -5,7 +5,10 @@
 // two main bosses this player has seen least (so new players meet new bosses and the gallery fills up), and
 // endless mode after the final boss cycles through all of them with a rising MK level.
 import { save } from '../../systems/Save.js';
-import { BOSS_EVERY } from '../waves.js';
+import { BOSS_EVERY, FINAL_EVERY, MID_OFFSET, isMainBossWave, isMidBossWave, isFinalWave } from '../waves.js';
+import { rngStream } from '../../systems/rng.js';
+
+const bossOrderRng = rngStream('bossOrder');   // seeded by RunMeta for Daily Runs
 import Warden, { WARDEN } from './Warden.js';
 import Hive, { HIVE } from './Hive.js';
 import Prism, { PRISM } from './Prism.js';
@@ -17,8 +20,7 @@ import Gyre, { GYRE } from './Gyre.js';
 import Bastion, { BASTION } from './Bastion.js';
 import Manta, { MANTA } from './Manta.js';
 
-export const FINAL_EVERY = 20;
-export const MID_OFFSET = 3;
+export { FINAL_EVERY, MID_OFFSET, isMainBossWave, isMidBossWave, isBossWave, isFinalWave } from '../waves.js';
 
 export const MAIN = [Warden, Hive, Prism, Tempest, Colossus];
 export const MINI = [Lancer, Gyre, Bastion, Manta];
@@ -43,15 +45,13 @@ export const GALLERY = [
     { def: STARBURST, key: 'boss_starburst', blurb: 'THE HEART OF THE SECTOR.' }
 ];
 
-export const isMainBossWave = (w) => w > 0 && w % BOSS_EVERY === 0;
-export const isMidBossWave = (w) => w > 0 && w % BOSS_EVERY === MID_OFFSET;
-export const isBossWave = (w) => isMainBossWave(w) || isMidBossWave(w);
-export const isFinalWave = (w) => w > 0 && w % FINAL_EVERY === 0;
 
 /** this run's main-boss order (see header) */
-export function planRun() {
-    const log = bossLog();
-    const rest = MAIN.slice(1).map((C) => ({ C, seen: log[ID_OF.get(C)]?.seen ?? 0, r: Math.random() }));
+export function planRun(daily = false) {
+    // normal runs favour the bosses this player has met least; a Daily Run is the same for everyone (seeded, no log)
+    const log = daily ? {} : bossLog();
+    const rnd = daily ? bossOrderRng : Math.random;
+    const rest = MAIN.slice(1).map((C) => ({ C, seen: log[ID_OF.get(C)]?.seen ?? 0, r: rnd() }));
     rest.sort((a, b) => a.seen - b.seen || a.r - b.r);
     return [MAIN[0], ...rest.map((o) => o.C)];
 }
