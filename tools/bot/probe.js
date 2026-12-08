@@ -201,6 +201,7 @@
         for (const [k, w] of Object.entries(P.waves)) waves[k] = { start: w.start, ms: Math.round(w.ms), dmg: Math.round(w.dmg), hits: w.hits, kills: w.kills, maxBullets: w.maxBullets, avgBullets: Math.round(w.sumBullets / Math.max(1, w.frames)), maxEnemies: w.maxEnemies, state: w.state, dist: Math.round(w.dist || 0), still: w.act ? +((w.still || 0) / w.act).toFixed(2) : 0 };
         const u = P.perf.upd, r = P.perf.rnd;
         return {
+            victories: P.victories || 0,   // finals beaten and continued past (--endless)
             waves, bosses: P.bosses.map(({ obj, ...b }) => b), hits: P.hits, death: P.death || null, picks: P.picks, pickups: P.pickups, abil: P.abil,
             flags: P.flags, simMs: Math.round(P.vt - P.t0), scoreTrace: P.scoreTrace || [], score: (() => { const gm = window.__game && __game.scene.getScene('Game'); return gm && gm.combat ? gm.combat.score : 0; })(),
             perf: { updP50: pct(u, 0.5), updP99: pct(u, 0.99), updMax: pct(u, 1), rndP50: pct(r, 0.5), rndP95: pct(r, 0.95) }
