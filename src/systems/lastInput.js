@@ -36,17 +36,22 @@ export function onInputChange(fn) {
 export function bindHint(scene, textObj, make, after) {
     const set = (kind) => { if (textObj.active) { textObj.setText(make(kind)); after?.(textObj); } };
     set(lastInput());
-    const off = onInputChange(set);
+    const unsub = onInputChange(set);
+    const off = () => { unsub(); scene.events.off('shutdown', off); scene.events.off('destroy', off); };
     scene.events.once('shutdown', off);
     scene.events.once('destroy', off);
     return off;
 }
 
 
+// keys that are not someone playing on a keyboard: system, media and volume keys (phones send these), lone modifiers
+// other than Shift (the default module key), alt-tab and screenshots
+export const NOT_PLAY = /^(Alt|AltGraph|Control|Meta|OS|Tab|PrintScreen|Unidentified|Dead|Audio.*|Media.*|Volume.*|Browser.*|Launch.*|Power|Sleep|WakeUp|ContextMenu|F\d+)$/;
+
 export function installInputTracking() {
     if (installed || typeof window === 'undefined') return;
     installed = true;
-    window.addEventListener('keydown', (e) => { if (!e.virtualAction && e.isTrusted !== false) markInput('keyboard'); }, true);
+    window.addEventListener('keydown', (e) => { if (!e.virtualAction && e.isTrusted !== false && !e.repeat && !NOT_PLAY.test(e.key || '')) markInput('keyboard'); }, true);
     window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') markInput('touch'); }, true);
 }
 

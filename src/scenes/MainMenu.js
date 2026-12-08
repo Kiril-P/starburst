@@ -118,6 +118,7 @@ export default class MainMenu extends Phaser.Scene {
         this.footerSub = sub;
         const off = onInputChange(() => this.updateFooter());   // ENTER / A / TAP TO START follows the input in use
         this.events.once('shutdown', off);
+        this.events.once('destroy', off);
         this.footerArrows = [al, ar];
         this.press1 = text(this, STAGE_CX, H - 30, 'PRESS ANY KEY', { font: 'TITLE', size: 8, origin: [0.5, 0], color: PALETTE.w })
             .setDepth(DEPTH.HUD).setVisible(false);

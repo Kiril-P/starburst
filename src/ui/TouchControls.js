@@ -49,7 +49,8 @@ export default class TouchControls {
         this.visible = v;
         this.g.setVisible(v);
         this.labels.forEach((t) => t.setVisible(v));
-        if (!v) { releaseSource(SRC); this.stickId = null; this.btnPointers.clear(); }
+        // hiding drops everything held: the stick and any held button (FIRE), whose release would never arrive
+        if (!v) { releaseSource(SRC); for (const b of this.btnPointers.values()) releaseSource(`${SRC}-${b.id}`); this.stickId = null; this.btnPointers.clear(); }
         this.dirty = true;
     }
 

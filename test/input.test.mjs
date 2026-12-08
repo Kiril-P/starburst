@@ -22,3 +22,9 @@ test('words and the module key follow the input', () => {
     assert.equal(word('back'), 'B');
     markInput('keyboard');
 });
+
+test('system, media and volume keys do not count as playing on a keyboard', async () => {
+    const { NOT_PLAY } = await import('../src/systems/lastInput.js');
+    for (const k of ['AudioVolumeDown', 'MediaPlayPause', 'Meta', 'Alt', 'Tab', 'F5', 'Unidentified']) assert.ok(NOT_PLAY.test(k), k);
+    for (const k of ['Shift', 'Enter', 'Escape', 'a', 'f', 'ArrowUp', ' ']) assert.ok(!NOT_PLAY.test(k), k);
+});
