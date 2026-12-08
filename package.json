@@ -1,7 +1,7 @@
 {
   "name": "starburst",
   "private": true,
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "STARBURST: a neon pixel-art bullet hell for the browser (Phaser 3 + Vite)",
   "license": "MIT",
   "author": "Kiril Petrovski",
@@ -17,7 +17,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:online": "VITE_API_URL=https://starburst-api.kirilp.workers.dev vite build",
+    "build:online": "node tools/build-online.mjs",
     "preview": "vite preview",
     "check": "node tools/check.mjs && npm run test:unit",
     "test:unit": "node --test test/*.test.mjs",
