@@ -85,6 +85,11 @@ export function setRunMode(mode) {
     return run;
 }
 export const runInfo = () => run;
+/** RETRY reuses the run mode: a daily retried after midnight must play (and be filed under) the new day's seed. */
+export function refreshDaily() {
+    if (run.mode === 'daily' && run.date !== dateKey()) setRunMode('daily');
+    return run;
+}
 
 // ---- credits ----------------------------------------------------------------------------------------------------
 const DIFF_MULT = { easy: 0.75, normal: 1, hard: 1.4 };
