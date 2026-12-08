@@ -7,8 +7,9 @@
 //   - per-wave "no damage" / "clutch" tracking
 //   - sector-complete screen after each boss, death slow-mo moment
 import { currentDifficulty, DIFFICULTY } from '../../systems/difficulty.js';
-import { runInfo, applyMeta, creditsForRun } from '../../systems/meta.js';
+import { refreshDaily, applyMeta, creditsForRun } from '../../systems/meta.js';
 import { seedRun, rngStream } from '../../systems/rng.js';
+import { BOSS_EVERY, isMainBossWave } from '../../objects/waves.js';
 import { beginSession, checkAchievements, onUnlock } from '../../systems/achievements.js';
 import AchievementToast from './AchievementToast.js';
 import DeathMoment from './DeathMoment.js';
@@ -19,7 +20,7 @@ const SECTOR_DELAY_MS = 1300;   // after a boss wave clears: let the "<BOSS> DOW
 export default class RunMeta {
     constructor(game) {
         this.g = game;
-        this.info = runInfo();
+        this.info = refreshDaily();
         this.daily = this.info.mode === 'daily';
         seedRun(this.daily ? this.info.seed : null);
         this.upgradeRng = rngStream('upgrades');
@@ -74,7 +75,7 @@ export default class RunMeta {
             if (st === 'cleared' && p.alive) {
                 if (!this.hitThisWave) this.cleanWave = true;
                 if (p.hp / p.maxHp <= 0.1) this.clutchWave = true;
-                if (g.waves.isBoss) this.sectorT = SECTOR_DELAY_MS;
+                if (isMainBossWave(g.waves.wave)) this.sectorT = SECTOR_DELAY_MS;   // not after mid-bosses (3, 8, 13, 18)
             }
             this.waveState = st;
         }
@@ -96,7 +97,7 @@ export default class RunMeta {
         const s = this.snapshot(), a = this.sectorStart;
         checkAchievements(s);
         g.scene.launch('SectorComplete', {
-            sector: Math.round(wave / 5), boss: this.bossName, timeMs: this.sectorMs,
+            sector: wave / BOSS_EVERY, boss: this.bossName, timeMs: this.sectorMs,
             score: s.score - a.score, kills: s.kills - a.kills, graze: s.graze - a.graze, maxCombo: s.maxCombo,
             hull: Math.round((g.player.hp / g.player.maxHp) * 100), total: s.score,
             credits: creditsForRun(s, this.info.mode, this.diff.id).total

@@ -5,6 +5,13 @@
 // On top of this table: sectors.js layers each sector's enemy mix, opener formation and pace onto every wave
 // (WaveManager.config), and formations.js holds the scripted set pieces (V, sweep, pincer, circle-in, swarm, ...).
 export const BOSS_EVERY = 5;
+export const FINAL_EVERY = 20;   // THE STARBURST (and every 20th wave after)
+export const MID_OFFSET = 3;     // mid-bosses on waves 3, 8, 13, 18, ...
+// wave-kind predicates live here (not in bosses/roster.js) so pure code such as waveIntel can use them without Phaser
+export const isMainBossWave = (w) => w > 0 && w % BOSS_EVERY === 0;
+export const isMidBossWave = (w) => w > 0 && w % BOSS_EVERY === MID_OFFSET;
+export const isBossWave = (w) => isMainBossWave(w) || isMidBossWave(w);
+export const isFinalWave = (w) => w > 0 && w % FINAL_EVERY === 0;
 
 export const WAVE_TABLE = [
     { duration: 30000, max: 8, spawns: [['basic', 2000]] },
