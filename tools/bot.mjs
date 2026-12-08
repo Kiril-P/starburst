@@ -23,8 +23,11 @@ const list = (n, d) => get(n, d).split(',').filter(Boolean);
 const ships = list('--ships', 'normal,speedy,tank'), diffs = list('--diffs', 'normal'), profiles = list('--profiles', 'casual,skilled');
 const seeds = list('--seeds', '1,2,3').map(Number);
 const par = Number(get('--par', '8')), startWave = Number(get('--start-wave', '0'));
-// default: play up to the next final (20, or 40, 60 ... when starting in an endless loop)
-const maxWave = Number(get('--max-wave', String(Math.max(20, Math.ceil(startWave / 20) * 20))));
+// default: play up to the next final (20, or 40, 60 ... when starting in an endless loop); --endless from loop 1
+// plays on through loop 2 (wave 40)
+const nextFinal = Math.max(20, Math.ceil(startWave / 20) * 20);
+const maxWave = Number(get('--max-wave', String(a.includes('--endless') && startWave <= 20 ? 40 : nextFinal)));
+if (maxWave < Math.max(1, startWave)) { console.error(`--max-wave ${maxWave} is below --start-wave ${startWave}`); process.exit(2); }
 const endless = a.includes('--endless');
 const bossId = get('--boss', ''), trace = a.includes('--trace'), shots = get('--shots', ''), renderEvery = Number(get('--render-every', '120')), quiet = a.includes('--quiet');
 if (bossId && startWave > 20) { console.error('--boss fights a loop-1 boss; for an endless fight use --start-wave alone (e.g. --start-wave 40)'); process.exit(2); }

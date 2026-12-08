@@ -13,8 +13,8 @@ const mean = (xs) => (xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : 0)
 const pct = (n, d) => (d ? Math.round((100 * n) / d) + '%' : '-');
 const row = (cells) => `| ${cells.join(' | ')} |`;
 const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
-// a run "reached" the wave it died on; a victory means its last final was beaten (wave 20, or 40, 60 ... with --endless)
-const reached = (r) => (r.result === 'victory' ? (r.endless ? r.wave + 1 : 21) : r.wave);
+// a run "reached" the wave it died on; a victory means its last final was beaten (wave 20, or 40, 60 ... past 20)
+const reached = (r) => (r.result === 'victory' ? r.wave + 1 : r.wave);
 const ORDER = { easy: 0, normal: 1, hard: 2, casual: 0, skilled: 1, oracle: 2 };
 const sortKeys = (ks) => ks.sort((p, q) => p.split(' ').map((x) => ORDER[x] ?? 9).join() < q.split(' ').map((x) => ORDER[x] ?? 9).join() ? -1 : 1);
 
