@@ -16,7 +16,9 @@ server/
   src/summary.js    SQL aggregates behind the admin summary / tools/telemetry-report.mjs
   src/d1shim.js     D1 look-alike over node:sqlite (local dev server + tests only, not deployed)
   schema.sql        tables: runs, events (fresh databases)
-  migrations/       ALTERs for an existing database, applied once in order (001: runs.picks + runs.uses, 2.2.0)
+  migrations/       ALTERs for an existing database, applied once in order (001: runs.picks + runs.uses, 2.2.0).
+                    Only `ALTER TABLE ... ADD COLUMN` lines: the local shim applies them on every open (an old
+                    tmp/server-dev.sqlite catches up) and a test checks that a 2.1 database + migrations == schema.sql
   wrangler.toml     Worker + D1 + rate-limit binding
   dev.mjs           local API on :8787 (npm run server:dev)
   test/             node --test (npm run test:server)

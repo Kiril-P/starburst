@@ -63,7 +63,6 @@ SHOCK FIELD, ...). Every fifth wave a huge armoured boss arrives with telegraphe
 
 **Accessibility**
 - Fully rebindable keys (two per action)
-- Mouse aim or movement aim
 - High-contrast bullets, plus an orange colour-blind-safe palette that keeps hostile bullets distinct from your cyan shots
 - Assist mode: slower bullets, more hull, wider graze window (clearly labelled, and kept off leaderboards)
 - Flash effects toggle, screen-shake slider, low graphics mode, and an FPS counter
@@ -72,7 +71,7 @@ SHOCK FIELD, ...). Every fifth wave a huge armoured boss arrives with telegraphe
 - Move: Arrow keys / WASD · Fire: Space (hold) · Defensive ability: Shift (Z / X also work)
 - Pause: Esc · Fullscreen: F
 - Gamepad: stick to move, A to fire, LB/RB/X/Y for your defensive ability, B/Start to pause
-- Touch: drag on the left side to move, buttons on the right side
+- Touch: drag on the left side to move, FIRE and your module button on the right side
 
 Originally made for Bullet Hell Jam 6, then rebuilt from scratch.
 
@@ -99,6 +98,16 @@ It also works offline once loaded. Have fun, and tell me your best wave!
 - **Balance pass over the whole game**, tuned with a bot that plays full runs.
 - **Fixes:** audio crackle on busy screens, the BOSSES gallery button in the main menu.
 
+## Devlog post draft: "STARBURST 2.2.1: fairer late game, touch fixes" (not released yet)
+
+- **The final boss is a real final again.** HULL PLATING no longer fully repairs (it's +15% hull, so REPAIR is a real
+  choice), and the late bosses have more health. The last stretch is now the hardest part of a run.
+- **Daily Run is the same run for everyone:** same bosses, and a run that crosses midnight is filed under its own day.
+- **Touch:** one button for your defensive module, a bigger FIRE, and no stray buttons over the intro.
+- **Fixes:** quitting after beating the final now pays out the run, the sector recap no longer appears after mid-bosses,
+  endless mode drops the wave 1 tutorial lines, assist-mode runs stay off the local boards, a "COMBO LOST" notice when a
+  hit breaks a big chain.
+
 ## Uploading with butler
 
 `butler` is not on Homebrew under that name (the `butler` cask is an unrelated app). Download it from
@@ -107,7 +116,7 @@ https://broth.itch.zone/butler/darwin-arm64/LATEST/archive/default, then:
 ```
 butler login                                   # once, opens the browser
 npm run build:online && npm run compliance -- --require-dist
-butler push dist kirilp/starburst:html5 --userversion 2.1.0
+butler push dist kirilp/starburst:html5 --userversion "$(node -p "require('./package.json').version")"
 ```
 
 Page text, tags, screenshots and the devlog are edited in the itch dashboard (butler only uploads files).
