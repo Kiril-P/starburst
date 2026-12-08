@@ -63,6 +63,7 @@ function prelude(o) {
     for (const k of ['masterVolume', 'musicVolume', 'soundVolume']) localStorage.setItem(k, '0');
     localStorage.setItem('quality', 'low');
     localStorage.setItem('glow', '0');
+    localStorage.setItem('lifetime', JSON.stringify({ runs: 99 }));   // an experienced pilot: no first-run help (Onboarding.js)
     localStorage.setItem('unlockedShips', JSON.stringify(['normal', 'speedy', 'tank']));
     const real = performance.now.bind(performance);
     window.__realNow = real;

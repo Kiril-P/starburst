@@ -22,6 +22,8 @@ import GameAudio from '../systems/gameAudio.js';
 import { freeze, thaw } from '../systems/scenePause.js';
 import { installDebug } from '../systems/debug.js';
 import RunMeta from './run/RunMeta.js';
+import Onboarding from './run/Onboarding.js';
+import { uiDelay } from '../ui/anim.js';
 import { wipeTo } from './cine/wipe.js';
 import { applyRunAccess } from '../systems/access.js';
 import RunLog from '../systems/runlog.js';
@@ -90,6 +92,7 @@ export default class Game extends Phaser.Scene {
         this.input.keyboard.on('keydown-ESC', () => this.setPaused(!this.paused));
         this.events.once('shutdown', () => this.cleanup());
         applyRunAccess(this);   // assist mode (before the first wave reads diff.bulletSpeed)
+        this.onboarding = new Onboarding(this);   // first runs: how to move / fire, and a grace start (scenes/run/Onboarding.js)
         this.waves.start(1);
         installDebug(this);
     }
@@ -135,6 +138,7 @@ export default class Game extends Phaser.Scene {
                 this.combat.waveHits = 0;
                 this.runlog.wave(wave);
                 this.bg.setBiome(this.waves.biome);
+                if (wave === 1) this.onboarding?.intro();
                 this.enemyCtx.speed = TIER_BULLET_SPEED[this.waves.tier] * cfg.bulletSpeed * this.diff.bulletSpeed;
                 this.enemyCtx.fireRateMod = sectorFire(cfg.sector ?? 0);
                 if (!this.bosses.intro(wave)) {
@@ -142,7 +146,7 @@ export default class Game extends Phaser.Scene {
                     this.hud.announce(sc ? sc.name : `WAVE ${wave}`, sc ? `WAVE ${wave}  //  ${waveTip(wave, sc)}` : `SURVIVE ${Math.round(cfg.duration / 1000)}S`);
                 }
             },
-            onStart: () => {},
+            onStart: (wave) => { if (wave === 1) this.onboarding?.start(); },
             onClear: (wave) => {
                 this.audio.waveClear();
                 this.waves.clearEnemies((e) => this.combat.killEnemy(e, false));
@@ -175,13 +179,22 @@ export default class Game extends Phaser.Scene {
         };
     }
 
+    /** the picked card, said twice: a toast at the top, and a ring + the name rising off the ship (where the eyes are) */
     announceUpgrade(opt) {
-        if (opt.id === 'heal' || opt.id === 'hull') { this.hud.toast(opt.id === 'hull' ? 'HULL PLATED' : 'HULL REPAIRED', '#b7ff4a'); return; }
-        if (opt.id === 'thrusters') { this.hud.toast('THRUSTERS UPGRADED', '#b7ff4a'); return; }
-        if (opt.tag === 'SYNERGY' || opt.id.startsWith('w:')) { this.hud.toast(`${opt.title} ${opt.tag === 'SYNERGY' ? 'SYNERGY' : 'ONLINE'}`, opt.tag === 'SYNERGY' ? '#ffb547' : '#39e7ff'); return; }
-        const br = parseBranch(opt.id);
-        if (br) { this.hud.toast(`${br.def.title}  ${UPGRADES[br.module].title} LV${br.level}`, '#39e7ff'); return; }
-        if (UPGRADES[opt.id]) this.hud.toast(`${UPGRADES[opt.id].title} ONLINE${moduleKey(this.player.input) ? `  [${moduleKey(this.player.input)}]` : ''}`, '#39e7ff');
+        const said = upgradeWords(opt, moduleKey(this.player.input));
+        if (!said) return;
+        this.hud.toast(said.toast, said.color);
+        // after the pick screen has flown out (ui/UpgradeScreen.js: ~520 ms), so the pulse isn't drawn under its dim
+        const pulse = () => {
+            if (this.paused) { uiDelay(this, 100, pulse); return; }   // uiDelay runs on while paused; Fx does not
+            const p = this.player;
+            if (!p || this.dying) return;
+            this.fx.shockwave(Math.round(p.x), Math.round(p.y), Phaser.Display.Color.HexStringToColor(said.color).color, 1.2);
+            // 16 px names run 100-200 px wide: keep them on screen when the ship hugs a wall
+            const half = Math.ceil(said.name.length * 5.5);
+            this.fx.floatText(Math.round(Phaser.Math.Clamp(p.x, half, W - half)), Math.round(p.y - 30), said.name, said.color, 16);
+        };
+        uiDelay(this, 500, pulse);
     }
 
     update(time, delta) {
@@ -204,6 +217,7 @@ export default class Game extends Phaser.Scene {
         const p = this.player;
         this.runlog.tick(dt);
         p.update(dt);
+        this.onboarding?.update(dt);
         this.arsenal.update(dt);
         this.enemyCtx.px = p.x;
         this.enemyCtx.py = p.y;
@@ -336,3 +350,17 @@ export default class Game extends Phaser.Scene {
     }
 }
 
+
+/** what to say for a picked card: { toast, name (short, over the ship), color } (exported for tests) */
+export function upgradeWords(opt, key = '') {
+    if (opt.id === 'heal' || opt.id === 'hull') { const t = opt.id === 'hull' ? 'HULL PLATED' : 'HULL REPAIRED'; return { toast: t, name: t, color: '#b7ff4a' }; }
+    if (opt.id === 'thrusters') return { toast: 'THRUSTERS UPGRADED', name: 'THRUSTERS UP', color: '#b7ff4a' };
+    if (opt.tag === 'SYNERGY' || opt.id.startsWith('w:')) {
+        const t = `${opt.title} ${opt.tag === 'SYNERGY' ? 'SYNERGY' : 'ONLINE'}`;
+        return { toast: t, name: t, color: opt.tag === 'SYNERGY' ? '#ffb547' : '#39e7ff' };
+    }
+    const br = parseBranch(opt.id);
+    if (br) return { toast: `${br.def.title}  ${UPGRADES[br.module].title} LV${br.level}`, name: `${br.def.title} LV${br.level}`, color: '#39e7ff' };
+    if (UPGRADES[opt.id]) return { toast: `${UPGRADES[opt.id].title} ONLINE${key ? `  [${key}]` : ''}`, name: `${UPGRADES[opt.id].title} ONLINE`, color: '#39e7ff' };
+    return null;
+}
