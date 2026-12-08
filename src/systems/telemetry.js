@@ -8,7 +8,7 @@
 // sent (offline, rate limited) wait in the save's outbox and go out on the next launch.
 import { save } from './Save.js';
 import { BUILD, ENV, online, postJson } from './net.js';
-import { touchWanted } from '../ui/TouchControls.js';
+import { lastInput } from './lastInput.js';
 
 let started = false;
 
@@ -19,7 +19,7 @@ const embedded = () => { try { return window.top !== window; } catch (e) { retur
 export function startTelemetry() {
     if (started || !online()) return;
     started = true;
-    const dev = touchWanted() ? 'touch' : 'keyboard';
+    const dev = lastInput();
     postJson('/v1/event', {
         kind: 'session', build: BUILD, env: ENV,
         data: { device: dev, quality: save.quality, w: innerWidth, h: innerHeight, dpr: Math.round(devicePixelRatio || 1), lang: navigator.language || '', pwa: standalone(), embed: embedded(), lowFps: save.autoLow }

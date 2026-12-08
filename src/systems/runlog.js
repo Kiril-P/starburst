@@ -3,7 +3,7 @@
 // All of it is gameplay data: there is nothing in here that identifies a player.
 import { save } from './Save.js';
 import { runInfo } from './meta.js';
-import { touchWanted } from '../ui/TouchControls.js';
+import { lastInput } from './lastInput.js';
 import { BUILD, ENV } from './net.js';
 
 const rid = () => {
@@ -12,11 +12,7 @@ const rid = () => {
     return Array.from(b, (v) => v.toString(36).padStart(2, '0')).join('').slice(0, 22);
 };
 
-const device = () => {
-    if (touchWanted()) return 'touch';
-    try { if ([...(navigator.getGamepads?.() || [])].some((p) => p && p.connected)) return 'gamepad'; } catch (e) { /* blocked */ }
-    return 'keyboard';
-};
+const device = () => lastInput();   // the input the player was actually using (systems/lastInput.js)
 
 export default class RunLog {
     constructor(game) {

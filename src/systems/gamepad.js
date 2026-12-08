@@ -2,6 +2,7 @@
 //   D-pad / left stick: arrows      A, RT: fire / confirm (SPACE)      B, START, BACK: ESC (back / pause)
 //   LB, RB, LT, X, Y: the defensive module (one at a time; any of them fires it)
 import { setVirtualKey, releaseSource } from './virtualKeys.js';
+import { markInput } from './lastInput.js';
 
 const DEAD = 0.4;   // stick dead zone; digital output keeps menus and the ship on the same code path
 const BUTTONS = [
@@ -32,7 +33,7 @@ export default class GamepadBridge {
             const [ax, ay] = pad.axes;
             if (ax < -DEAD) want.left = true; else if (ax > DEAD) want.right = true;
             if (ay < -DEAD) want.up = true; else if (ay > DEAD) want.down = true;
-            for (const a in want) setVirtualKey(a, src, want[a]);
+            for (const a in want) { setVirtualKey(a, src, want[a]); if (want[a]) markInput('gamepad'); }
         }
         for (const src of this.known) if (!seen.has(src)) { releaseSource(src); this.known.delete(src); }
     }
