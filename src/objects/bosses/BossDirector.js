@@ -26,7 +26,7 @@ export default class BossDirector {
         this.g = game;
         this.boss = null;
         this.stage = new BossStage(game);
-        this.order = planRun();
+        this.order = planRun(!!game.run?.daily);
         this.forced = null;      // debug: next boss wave fights this class
         game.combat.stats.bosses = 0;
     }
@@ -47,7 +47,10 @@ export default class BossDirector {
             hpMod: g.diff.enemyHealth * bossHpScale(wave) * (1 + cycle * BOSSES.cycleHp), cycle,
             onPhase: (b, p) => this.onPhase(b, p),
             onDefeat: (b) => this.onDefeat(b),
-            onHit: () => g.combo.add(0.015)        // chip damage keeps a combo chain alive during long fights
+            onHit: () => {                         // chip damage keeps a combo chain alive during long fights
+                g.combo.add(0.015);
+                g.combat.stats.maxCombo = Math.max(g.combat.stats.maxCombo, g.combo.mult);
+            }
         });
         this.cycle = cycle;
         this.fightMs = 0;
@@ -180,7 +183,11 @@ export default class BossDirector {
         const sub = kind === 'mini' ? `BONUS +${fmtNum(bonus)}` : `BOSS BONUS +${fmtNum(bonus)}   HULL REPAIRED`;
         g.hud.announce(`${d.name.replace('THE ', '')} DOWN`, sub, 2600);
         this.stage.lift();
-        if (kind === 'final') { g.time.delayedCall(2600, () => { if (this.boss === b) this.victory(); }); return; }
+        if (kind === 'final') {
+            g.runlog.won = true;   // beaten now: a quit or a stray death during the 2.6 s banner still ends a won run
+            g.time.delayedCall(2600, () => { if (this.boss === b && !g.dying && !g.leaving) this.victory(); });
+            return;
+        }
         g.time.delayedCall(1000, () => { if (this.boss === b) { this.clear(); g.waves.bossDefeated(); } });
     }
 

@@ -22,7 +22,8 @@ export function settleRun(data = {}) {
     save.credits += credits.total;
     bumpLifetime({ runs: 1, kills: run.kills, graze: run.graze, credits: credits.total, dailies: info.mode === 'daily' ? 1 : 0 });
     const at = Date.now();
-    const rank = submitRun(info.mode, run, at);
+    // assisted runs bank credits but never enter a leaderboard (systems/access.js), local boards included
+    const rank = save.leaderboardEligible ? submitRun(info.mode, run, at, info.date) : 0;
     checkAchievements(run);
     return { mode: info.mode, date: info.date, credits, bank: save.credits, rank, at, achievements: sessionUnlocks() };
 }

@@ -10,10 +10,10 @@ const PUSH = (forms) => ({ end: 9000, banner: ['FINAL PUSH', 'HOLD ON'], surge: 
 export const SCRIPTS = {
     1: { name: 'FIRST CONTACT', sub: 'YOUR SHOT FIRES STRAIGHT UP', clear: 'GOOD START', durMul: 1,
         spawns: [['basic', 2300]], opener: 'line',
-        events: [{ at: 4500, toast: 'GRAZE BULLETS TO BUILD COMBO', color: '#39e7ff' }, { pct: 0.6, form: 'line' }] },
+        events: [{ at: 4500, toast: 'GRAZE BULLETS TO BUILD COMBO', color: '#39e7ff', tip: true }, { pct: 0.6, form: 'line' }] },
     2: { name: 'INTERCEPTORS', sub: 'THEY FLY IN FORMATION', clear: 'FORMATION BROKEN',
         spawns: [['basic', 2600], ['f:vee', 7000], ['f:sweep', 11000, 9000]], opener: 'vee',
-        events: [{ at: 7000, toast: 'CHAIN KILLS FAST FOR COMBO', color: '#39e7ff' }, { pct: 0.55, toast: 'RAIDERS CROSS THE SCREEN. SHOOT ON THE MOVE', form: 'crossfire' }, { pct: 0.8, form: ['sweep', 'vee'] }] },
+        events: [{ at: 7000, toast: 'CHAIN KILLS FAST FOR COMBO', color: '#39e7ff', tip: true }, { pct: 0.55, toast: 'RAIDERS CROSS THE SCREEN. SHOOT ON THE MOVE', form: 'crossfire' }, { pct: 0.8, form: ['sweep', 'vee'] }] },
     4: { name: 'CROSSFIRE', sub: 'NEEDLES JOIN THE WALL', clear: 'SECTOR EDGE REACHED',
         spawns: [['basic', 2000], ['spread', 3600, 5000], ['f:vee', 9000], ['f:crossfire', 13000, 9000]], opener: 'wall',
         events: [
@@ -45,7 +45,7 @@ export const SCRIPTS = {
     11: { name: 'LOCKDOWN', sub: 'BEAMS LOCK ON AFTER A WARNING', clear: 'LOCKDOWN LIFTED', durMul: 0.72,
         spawns: [['basic', 3200], ['f:crossfire', 14000, 13000], ['sniper', 16000, 28000]], opener: 'lasergate',
         events: [
-            { at: 3500, toast: 'THE LINE LOCKS, THEN FIRES. KEEP MOVING' },
+            { at: 3500, toast: 'THE LINE LOCKS, THEN FIRES. KEEP MOVING', tip: true },
             { pct: 0.32, toast: 'SEEKER DRONES. SHOOT THEM OR ARC AWAY', form: 'hunt' },
             { pct: 0.55, banner: ['WALL EMITTERS', 'BEAMS FROM THE SIDES'], form: 'crossbeam' },
             { pct: 0.75, form: ['turretline'] },
@@ -63,7 +63,7 @@ export const SCRIPTS = {
     14: { name: 'GAUNTLET', sub: 'GUNS, SHIELDS, BEAMS AND SNIPERS', clear: 'GAUNTLET RUN', durMul: 0.8,
         spawns: [['turret', 11000, 7000], ['basic', 3000], ['shield', 15000, 8000], ['sniper', 13000, 16000], ['f:crossfire', 17000, 20000]], opener: 'lasergate',
         events: [
-            { pct: 0.2, toast: 'SHOOT THE ESCORTS FIRST', form: 'escort' },
+            { pct: 0.2, toast: 'SHOOT THE ESCORTS FIRST', form: 'escort', tip: true },
             { pct: 0.38, banner: ['CROSSBEAM', 'WALLS AND CEILING'], form: ['crossbeam', 'hunt'], gapMs: 3200 },
             { pct: 0.58, form: ['wall', 'escort'], gapMs: 3500 },
             PUSH(['wall', 'lasergate', 'pincer:spread'])
@@ -99,6 +99,8 @@ const MID_ADDS = {
 export const midAddsFor = (wave) => MID_ADDS[((Math.max(1, wave) - 1) % 20) + 1] ?? null;
 
 export const scriptFor = (wave) => SCRIPTS[((Math.max(1, wave) - 1) % 20) + 1] ?? null;
+/** The banner line under a wave's name. Past wave 20 the first-loop tips ("YOUR SHOT FIRES STRAIGHT UP") would be noise. */
+export const waveTip = (wave, sc = scriptFor(wave)) => (!sc ? '' : wave > 20 ? `ENDLESS  LOOP ${Math.floor((wave - 1) / 20) + 1}` : sc.sub);
 
 /** Replace the sector mix with this wave's script (mutates + returns cfg). spawnF = the wave's interval factor. */
 export function applyScript(cfg, wave, spawnF) {
@@ -111,6 +113,11 @@ export function applyScript(cfg, wave, spawnF) {
     cfg.spawns = sc.spawns.map(([type, every, delay]) => ({ type, every: every * f, delay }));
     cfg.reserve = 0;
     cfg.opener = sc.opener;
-    cfg.events = sc.events ?? [];
+    // `tip` toasts teach (first loop only): past wave 20 the toast goes, the rest of the event (a formation) stays
+    cfg.events = (sc.events ?? []).map((ev) => {
+        if (!ev.tip || wave <= 20) return ev;
+        const { toast, color, tip, ...rest } = ev;
+        return Object.keys(rest).some((k) => !['at', 'pct', 'end'].includes(k)) ? rest : null;
+    }).filter(Boolean);
     return cfg;
 }

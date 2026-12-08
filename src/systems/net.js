@@ -3,10 +3,12 @@
 // game makes no network request at all. Calls never throw and never block gameplay; a failure just returns null.
 import { save } from './Save.js';
 
-const BASE = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+// (import.meta.env is undefined outside Vite: the plain-Node unit tests import the local leaderboard through here)
+const VITE_ENV = import.meta.env ?? {};
+const BASE = String(VITE_ENV.VITE_API_URL || '').replace(/\/+$/, '');
 export const BUILD = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
 // dev builds are tagged so the server never ranks them or mixes them into balance data (tools/online-smoke.mjs overrides it)
-export const ENV = import.meta.env.PROD || import.meta.env.VITE_TELEMETRY_ENV === 'prod' ? 'prod' : 'dev';
+export const ENV = VITE_ENV.PROD || VITE_ENV.VITE_TELEMETRY_ENV === 'prod' ? 'prod' : 'dev';
 const TIMEOUT_MS = 6000;
 
 /** an API was configured at build time (the WORLD board and the settings switch only exist then) */

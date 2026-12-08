@@ -15,6 +15,7 @@ import { ENEMY_BULLET, JUICE, TIER_BULLET_SPEED, sectorFire } from '../systems/t
 import { currentDifficulty } from '../systems/difficulty.js';
 import { rollOptions, UPGRADES, parseBranch } from '../systems/upgrades.js';
 import { nextWaveIntel } from '../objects/waveIntel.js';
+import { waveTip } from '../objects/waveScripts.js';
 import Combo from '../systems/combo.js';
 import GameAudio from '../systems/gameAudio.js';
 import { freeze, thaw } from '../systems/scenePause.js';
@@ -24,6 +25,9 @@ import { wipeTo } from './cine/wipe.js';
 import { applyRunAccess } from '../systems/access.js';
 import RunLog from '../systems/runlog.js';
 import { submitRun, trackRun } from '../systems/telemetry.js';
+import { settleRun } from '../systems/runResult.js';
+import { online } from '../systems/net.js';
+import { openSubPanel } from './menu/accessRows.js';
 import Player from '../objects/Player.js';
 import Beams from '../objects/beams.js';
 import BulletPool from '../objects/BulletPool.js';
@@ -79,6 +83,7 @@ export default class Game extends Phaser.Scene {
         this.dying = false;
         this.god = false;
         this.paused = false;
+        this.leaving = false;   // scene instances are reused across RETRY
         this.pauseMenu = new PauseMenu(this, { onResume: () => this.setPaused(false), onQuit: () => this.quit() });
         this.lastPauseToggle = 0;
         this.input.keyboard.on('keydown-ESC', () => this.setPaused(!this.paused));
@@ -133,7 +138,7 @@ export default class Game extends Phaser.Scene {
                 this.enemyCtx.fireRateMod = sectorFire(cfg.sector ?? 0);
                 if (!this.bosses.intro(wave)) {
                     const sc = cfg.script;   // scripted waves get a name + hint (objects/waveScripts.js)
-                    this.hud.announce(sc ? sc.name : `WAVE ${wave}`, sc ? `WAVE ${wave}  //  ${sc.sub}` : `SURVIVE ${Math.round(cfg.duration / 1000)}S`);
+                    this.hud.announce(sc ? sc.name : `WAVE ${wave}`, sc ? `WAVE ${wave}  //  ${waveTip(wave, sc)}` : `SURVIVE ${Math.round(cfg.duration / 1000)}S`);
                 }
             },
             onStart: () => {},
@@ -266,7 +271,26 @@ export default class Game extends Phaser.Scene {
     }
 
     quit() {
-        if (this.runlog.ms > 5000 && !this.runlog.done) submitRun(this.runlog.finish('quit', { score: this.combat.score, wave: this.waves.wave, stats: this.combat.stats }));   // abandoned runs are balance data too
+        if (this.leaving) return;
+        this.leaving = true;   // also stops a pending final-boss victory() from opening Victory on the way out
+        const end = { score: this.combat.score, wave: this.waves.wave, stats: this.combat.stats };
+        if (this.runlog.won) {
+            // past the final boss (Victory -> CONTINUE), quitting ends a won run: pay it out like Victory's MAIN MENU does
+            save.recordRun(Math.floor(end.score), end.wave);
+            settleRun(end);
+            const tele = this.runlog.done ? null : this.runlog.finish('win', end);
+            // first ranked-eligible run ever: ask for the callsign first, like Victory and GameOver do
+            if (tele && online() && !tele.assist && tele.score > 0 && !save.callsign) {
+                openSubPanel(this, 'MenuCallsign');
+                this.scene.get('MenuCallsign').events.once('shutdown', () => { submitRun(tele, save.callsign); this.leaveToMenu(); });
+                return;
+            }
+            if (tele) submitRun(tele, save.callsign);
+        } else if (this.runlog.ms > 5000 && !this.runlog.done) submitRun(this.runlog.finish('quit', end));   // abandoned runs are balance data too
+        this.leaveToMenu();
+    }
+
+    leaveToMenu() {
         thaw(this, this.frozen);
         this.audio.stop();
         wipeTo(this, 'MainMenu');
