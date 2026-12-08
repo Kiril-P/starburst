@@ -5,12 +5,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
 
-// Applies migrations/*.sql in name order. Each is a list of ALTER TABLE ... ADD COLUMN; a column that already exists
-// (fresh databases get it from schema.sql) is skipped, so this is safe to run on every open, like the dev server does.
+// Applies migrations/*.sql in name order. Migrations may only hold `ALTER TABLE ... ADD COLUMN` lines (one per line, no
+// `;` or `--` inside string defaults): a column that already exists (fresh databases get it from schema.sql) is skipped,
+// so this is safe to run on every open, like the dev server does. Anything else needs a real migration table first.
 export function migrate(db) {
     for (const f of readdirSync(MIGRATIONS).filter((n) => n.endsWith('.sql')).sort()) {
-        const sql = readFileSync(new URL(f, MIGRATIONS), 'utf8').replace(/--.*$/gm, '');
-        for (const stmt of sql.split(';').map((x) => x.trim()).filter(Boolean)) {
+        const lines = readFileSync(new URL(f, MIGRATIONS), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('--'));
+        for (const stmt of lines) {
+            if (!/^ALTER TABLE \w+ ADD COLUMN /i.test(stmt)) throw new Error(`migrations/${f}: only ALTER TABLE ... ADD COLUMN is supported here: ${stmt}`);
             try { db.exec(stmt); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
         }
     }

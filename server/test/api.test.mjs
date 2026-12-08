@@ -165,4 +165,6 @@ test('migrations bring a 2.1 database to exactly the columns of schema.sql', () 
     const fresh = openDb();
     const old = openDb(':memory:', new URL('./fixtures/schema-2.1.sql', import.meta.url));   // openDb runs migrations
     for (const t of ['runs', 'events']) assert.deepEqual(cols(old, t), cols(fresh, t));
+    const idx = (d) => d.raw.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' ORDER BY name").all().map((r) => ({ ...r }));
+    assert.deepEqual(idx(old), idx(fresh));
 });

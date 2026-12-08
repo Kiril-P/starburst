@@ -1,5 +1,5 @@
 // SETTINGS overlay: master / music / sfx volume, screen shake, flash effects, glow, graphics quality, FPS counter, plus the
-// accessibility rows from accessRows.js (CONTROLS sub-panel, aim, bullet contrast, assist). Everything
+// accessibility rows from accessRows.js (CONTROLS sub-panel, bullet contrast, assist). Everything
 // persists immediately via Save and music volume is applied live. Keyboard: UP/DOWN pick a row, LEFT/RIGHT adjust, ENTER/SPACE toggles.
 import { COLORS, PALETTE } from '../../art/palette.js';
 import { createSlider, createToggle, Button } from '../../ui/widgets.js';
