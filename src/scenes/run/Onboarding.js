@@ -10,7 +10,7 @@ import { save } from '../../systems/Save.js';
 import { lastInput, onInputChange } from '../../systems/lastInput.js';
 import { wantsOnboarding, helpText, GRACE_MS } from './onboardingWords.js';
 
-const CARD_Y = 222;   // centre of the card: under the wave-1 banner, above the W hint over the ship
+const CARD_Y = 212;   // centre of the card: under the wave-1 banner, above the W hint over the ship
 
 export default class Onboarding {
     constructor(scene) {
@@ -83,12 +83,14 @@ export default class Onboarding {
         if (!this.grace && this.card && this.moved && !this.cardGoing) { this.cardGoing = true; this.fade([this.card]); }
         if (g.enemyCtx.holdFire && (this.moved || (this.graceLeft > 0 && (this.graceLeft -= dt) <= 0) || g.waves.wave > 1)) this.endGrace();
         // the card goes with the grace; the ship hints once the player has both moved and fired (or wave 1 ends)
-        if (this.card && !g.enemyCtx.holdFire && !this.cardGoing) {
+        if (this.grace && this.card && !g.enemyCtx.holdFire && !this.cardGoing) {
             this.cardGoing = true;
             this.fade([this.card]);
             if (this.hints && !this.fired) this.aboveIn = g.tweens.add({ targets: this.hints.above, alpha: 0.95, duration: 260, delay: 300 });   // the card said it; now the ship does
         }
-        if (this.hints && ((this.moved && this.fired) || g.waves.wave > 1) && !this.hintsGoing) { this.hintsGoing = true; this.fade(Object.values(this.hints)); }
+        const over = g.waves.wave > 1 || g.dying || !p.alive;   // wave 1 done, or the ship is gone
+        if (this.card && over && !this.cardGoing) { this.cardGoing = true; this.fade([this.card]); }
+        if (this.hints && ((this.moved && this.fired) || over) && !this.hintsGoing) { this.hintsGoing = true; this.fade(Object.values(this.hints)); }
         if (this.hints && !this.hintsGoing) this.follow(p);
         if (this.cardGoing && this.hintsGoing && !this.card && !this.hints) this.on = false;
     }

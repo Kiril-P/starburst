@@ -17,7 +17,7 @@ function dirKey(b, action) {
 /** the words for the card ({ move, fire }) and the ship hints ({ ship: { up, down, left, right, above, below } }) */
 export function helpText(kind, b = getBindings()) {
     if (kind === 'gamepad') return { move: 'STICK', fire: 'HOLD A', ship: { below: 'STICK  MOVE', above: 'HOLD A  FIRE' } };
-    if (kind === 'touch') return { move: 'DRAG LEFT SIDE', fire: 'HOLD FIRE', ship: { below: 'DRAG TO MOVE', above: 'HOLD FIRE TO SHOOT' } };
+    if (kind === 'touch') return { move: 'DRAG LEFT SIDE', fire: 'HOLD BUTTON', ship: { below: 'DRAG TO MOVE', above: 'HOLD FIRE TO SHOOT' } };
     const same = ['up', 'down', 'left', 'right'].every((a) => b[a][0] === DEFAULT_BINDINGS[a][0] && b[a][1] === DEFAULT_BINDINGS[a][1]);
     const move = same ? 'ARROWS / WASD' : ['up', 'left', 'down', 'right'].map((a) => dirKey(b, a)).join(' ');
     const fire = `HOLD ${keyName(b.fire[0] || b.fire[1])}`;

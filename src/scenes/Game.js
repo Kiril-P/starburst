@@ -190,7 +190,9 @@ export default class Game extends Phaser.Scene {
             const p = this.player;
             if (!p || this.dying) return;
             this.fx.shockwave(Math.round(p.x), Math.round(p.y), Phaser.Display.Color.HexStringToColor(said.color).color, 1.2);
-            this.fx.floatText(Math.round(p.x), Math.round(p.y - 30), said.name, said.color, 16);
+            // 16 px names run 100-200 px wide: keep them on screen when the ship hugs a wall
+            const half = Math.ceil(said.name.length * 5.5);
+            this.fx.floatText(Math.round(Phaser.Math.Clamp(p.x, half, W - half)), Math.round(p.y - 30), said.name, said.color, 16);
         };
         uiDelay(this, 500, pulse);
     }

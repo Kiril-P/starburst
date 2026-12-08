@@ -24,5 +24,6 @@ test('the words follow the input and the key bindings', () => {
     assert.equal(helpText('keyboard', rebound).fire, 'HOLD N');
     assert.equal(helpText('gamepad').fire, 'HOLD A');
     assert.equal(helpText('touch').move, 'DRAG LEFT SIDE');
+    assert.equal(helpText('touch').fire, 'HOLD BUTTON');   // the card adds '  FIRE': not 'HOLD FIRE  FIRE'
     assert.equal(helpText('touch').ship.up, undefined);   // touch has its own on-screen stick: no key letters by the ship
 });
