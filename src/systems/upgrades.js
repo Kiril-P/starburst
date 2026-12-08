@@ -58,7 +58,7 @@ export const UPGRADES = {
 for (const id of MODULE_IDS) UPGRADES[id] = { title: DEFENSES[id].title, icon: DEFENSES[id].icon };   // title lookups (toasts)
 
 export const HEAL = { id: 'heal', title: 'REPAIR', desc: 'Restore the hull to full health', icon: 'card_heal', tag: 'HEAL' };
-export const HULL = { id: 'hull', title: 'HULL PLATING', desc: '+20% max hull, fully repaired', icon: 'card_heal', tag: 'UPGRADE' };
+export const HULL = { id: 'hull', title: 'HULL PLATING', desc: '+15% of your starting hull. Does not repair', icon: 'card_heal', tag: 'UPGRADE' };
 
 /** 'dash:2a' -> { module: 'dash', level: 2, branch: 'a', def } ; null for anything else */
 export function parseBranch(id) {

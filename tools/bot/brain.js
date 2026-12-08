@@ -289,7 +289,7 @@
             const id = o.id;
             if (B.prof.policy === 'casual') return (id === 'heal' ? (hp < 0.45 ? 5 : 0.5) : o.tag === 'NEW' || o.tag === 'WEAPON' ? 1.5 : 1) + B.rnd() * 1.5;
             if (id === 'heal') return hp < 0.5 ? 10 : hp < 0.75 ? 3 : 0.2;
-            if (id === 'hull') return 3 + (1 - hp) * 3;
+            if (id === 'hull') return 2.5;   // more max hull, no repair (2.2.1+): REPAIR wins once below 75%
             if (id.startsWith('syn:')) return 7;
             // defensive modules (one at a time): take the first one, don't swap, take branch upgrades
             if (/^(dash|forcefield|phase):[23][ab]$/.test(id)) return 3.5 + (id.endsWith('a') ? 0.2 : 0) + B.rnd() * 0.5;
