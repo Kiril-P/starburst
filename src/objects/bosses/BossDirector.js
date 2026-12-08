@@ -44,7 +44,7 @@ export default class BossDirector {
         const g = this.g, Cls = this.forced || pick.Cls, cycle = pick.cycle;
         this.forced = null;
         this.boss = new Cls(g, {
-            hpMod: g.diff.enemyHealth * bossHpScale(wave) * (1 + cycle * BOSSES.cycleHp), cycle,
+            hpMod: g.diff.enemyHealth * bossHpScale(wave) * (1 + cycle * (wave % FINAL_EVERY === 0 ? BOSSES.finalCycleHp : BOSSES.cycleHp)), cycle,
             onPhase: (b, p) => this.onPhase(b, p),
             onDefeat: (b) => this.onDefeat(b),
             onHit: () => {                         // chip damage keeps a combo chain alive during long fights

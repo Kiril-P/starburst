@@ -352,6 +352,46 @@ Rounds: (1) HULL + wave HP 10/15/18/20 = 1.6/3.1/4.6/13 + speedy; (2) Tempest/Hi
 
 - Skilled final win rate 60 % is above the band, but 15 runs give about +-15 points and the bot fires its module with
   perfect timing. Earlier notes predicted humans win less; check before raising `hpByWave[20]` again.
-- Endless reuses `hpByWave` per loop, so endless bosses are ~20-50 % tougher than in 2.2.0 (not measured).
+- Endless reuses `hpByWave` per loop, so endless bosses are ~20-50 % tougher than in 2.2.0 (measured in pass 5 below).
 - Casual speedy still dies around the Warden (wave 5). That may be the casual bot not using speed; play it.
 - HULL PLATING: check the card reads as a trade-off ("+15% of your starting hull. Does not repair").
+
+# Pass 5: endless (2026-12-08)
+
+The bot can now play endless: `node tools/bot.mjs --endless --start-wave 21 --max-wave 40` presses CONTINUE on the
+victory screen, and `--start-wave` past 20 applies one endless step (`ENDLESS` in BossDirector.js) per loop skipped.
+
+## Measurement (skilled bot, normal)
+
+Loop 2 from wave 21, 9 runs (3 ships x seeds 1-3): waves 21-39 ramp on their own. The median hull lost per wave rises
+from 0 (w21) to ~70 (w27), ~120 (w31) and ~125 (w39); mid and main bosses die in 8-55 s. Then the wave-40 STARBURST
+was a wall: 175 s, 342 hull lost, 6 of 9 runs ended there (the first final: 129 s, 60 % wins).
+
+Why: the endless final stacks every boost. HP x1.25 (`ENDLESS.enemyHealth`) x1.6 (`cycleHp` for loop 2) = **2x** the
+first final, plus +6 % bullet speed, x1.27 bullets per pattern (endless density x cycle) and x1.15 damage.
+
+## Change
+
+| | before | after | why |
+| --- | --- | --- | --- |
+| HP bonus per loop for the final (`BOSSES.finalCycleHp`) | 0.6 (same as `cycleHp`) | 0.2 | its fire already gets denser, faster and harder-hitting each loop; with 2x HP on top the fight ran 216 s |
+
+Other bosses keep `cycleHp` 0.6: they died in under a minute in loop 2.
+
+Wave-40 final only (`--start-wave 40`), 18 runs each (3 ships x seeds 1-6), same build otherwise:
+
+| | before | after |
+| --- | --- | --- |
+| skilled wins (valid runs) | 4/15 (27 %) | 10/17 (59 %) |
+| median fight | 216 s | 145 s |
+| deaths in the fight | 11 | 7 |
+| by ship (wins) | normal 1/6, speedy 0/6, tank 3/3 | normal 3/5, speedy 1/6, tank 6/6 |
+
+So loop 2 now ends like loop 1 (60 %, 129 s) with a slightly longer, denser fight: a step, not a wall. 4 of the 36
+runs ended after 2 s at wave 40 (a bot start-up artifact with `--start-wave 40`, no fight) and are left out.
+Raw data: `tmp/bot/endless-base.jsonl`, `tmp/bot/final40-old.jsonl`, `tmp/bot/final40-new.jsonl` (gitignored).
+
+## Still for a human
+
+- Speedy wins the loop-2 final 1 in 6 (it also trails at wave 20). Play it before touching its hull again.
+- Loop 3 (waves 41-60) is not measured; each loop multiplies again, so it is meant to end runs eventually.
