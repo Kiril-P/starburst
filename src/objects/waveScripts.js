@@ -99,6 +99,8 @@ const MID_ADDS = {
 export const midAddsFor = (wave) => MID_ADDS[((Math.max(1, wave) - 1) % 20) + 1] ?? null;
 
 export const scriptFor = (wave) => SCRIPTS[((Math.max(1, wave) - 1) % 20) + 1] ?? null;
+/** The banner line under a wave's name. Past wave 20 the first-loop tips ("YOUR SHOT FIRES STRAIGHT UP") would be noise. */
+export const waveTip = (wave, sc = scriptFor(wave)) => (!sc ? '' : wave > 20 ? `ENDLESS  LOOP ${Math.floor((wave - 1) / 20) + 1}` : sc.sub);
 
 /** Replace the sector mix with this wave's script (mutates + returns cfg). spawnF = the wave's interval factor. */
 export function applyScript(cfg, wave, spawnF) {

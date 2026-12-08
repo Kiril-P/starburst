@@ -15,6 +15,7 @@ import { ENEMY_BULLET, JUICE, TIER_BULLET_SPEED, sectorFire } from '../systems/t
 import { currentDifficulty } from '../systems/difficulty.js';
 import { rollOptions, UPGRADES, parseBranch } from '../systems/upgrades.js';
 import { nextWaveIntel } from '../objects/waveIntel.js';
+import { waveTip } from '../objects/waveScripts.js';
 import Combo from '../systems/combo.js';
 import GameAudio from '../systems/gameAudio.js';
 import { freeze, thaw } from '../systems/scenePause.js';
@@ -24,6 +25,7 @@ import { wipeTo } from './cine/wipe.js';
 import { applyRunAccess } from '../systems/access.js';
 import RunLog from '../systems/runlog.js';
 import { submitRun, trackRun } from '../systems/telemetry.js';
+import { settleRun } from '../systems/runResult.js';
 import Player from '../objects/Player.js';
 import Beams from '../objects/beams.js';
 import BulletPool from '../objects/BulletPool.js';
@@ -133,7 +135,7 @@ export default class Game extends Phaser.Scene {
                 this.enemyCtx.fireRateMod = sectorFire(cfg.sector ?? 0);
                 if (!this.bosses.intro(wave)) {
                     const sc = cfg.script;   // scripted waves get a name + hint (objects/waveScripts.js)
-                    this.hud.announce(sc ? sc.name : `WAVE ${wave}`, sc ? `WAVE ${wave}  //  ${sc.sub}` : `SURVIVE ${Math.round(cfg.duration / 1000)}S`);
+                    this.hud.announce(sc ? sc.name : `WAVE ${wave}`, sc ? `WAVE ${wave}  //  ${waveTip(wave, sc)}` : `SURVIVE ${Math.round(cfg.duration / 1000)}S`);
                 }
             },
             onStart: () => {},
@@ -266,7 +268,13 @@ export default class Game extends Phaser.Scene {
     }
 
     quit() {
-        if (this.runlog.ms > 5000 && !this.runlog.done) submitRun(this.runlog.finish('quit', { score: this.combat.score, wave: this.waves.wave, stats: this.combat.stats }));   // abandoned runs are balance data too
+        const end = { score: this.combat.score, wave: this.waves.wave, stats: this.combat.stats };
+        if (this.runlog.won) {
+            // past the final boss (Victory -> CONTINUE), quitting ends a won run: pay it out like Victory's MAIN MENU does
+            save.recordRun(Math.floor(end.score), end.wave);
+            settleRun(end);
+            if (!this.runlog.done) submitRun(this.runlog.finish('win', end), save.callsign);
+        } else if (this.runlog.ms > 5000 && !this.runlog.done) submitRun(this.runlog.finish('quit', end));   // abandoned runs are balance data too
         thaw(this, this.frozen);
         this.audio.stop();
         wipeTo(this, 'MainMenu');

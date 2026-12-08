@@ -26,7 +26,7 @@ export default class BossDirector {
         this.g = game;
         this.boss = null;
         this.stage = new BossStage(game);
-        this.order = planRun();
+        this.order = planRun(!!game.run?.daily);
         this.forced = null;      // debug: next boss wave fights this class
         game.combat.stats.bosses = 0;
     }
@@ -47,7 +47,10 @@ export default class BossDirector {
             hpMod: g.diff.enemyHealth * bossHpScale(wave) * (1 + cycle * BOSSES.cycleHp), cycle,
             onPhase: (b, p) => this.onPhase(b, p),
             onDefeat: (b) => this.onDefeat(b),
-            onHit: () => g.combo.add(0.015)        // chip damage keeps a combo chain alive during long fights
+            onHit: () => {                         // chip damage keeps a combo chain alive during long fights
+                g.combo.add(0.015);
+                g.combat.stats.maxCombo = Math.max(g.combat.stats.maxCombo, g.combo.mult);
+            }
         });
         this.cycle = cycle;
         this.fightMs = 0;
