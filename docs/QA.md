@@ -50,7 +50,7 @@ freed); game-level listeners 21; tweens 0 at rest; heap oscillates 70–93 MB wi
   X forcefield, Y phase. Implemented as virtual key presses (`systems/virtualKeys.js`, `systems/gamepad.js`), so every menu works
   with a pad without per-scene code. Tested with a faked `navigator.getGamepads`.
 - **Touch** (only on coarse-pointer touch devices, or force with `?touch=1`): floating stick on the left 45%, FIRE (hold) +
-  dash / forcefield / phase buttons (dimmed until unlocked) and a pause button. Hidden while paused / dying / picking an upgrade
+  one button for the held defensive module (shows its icon; a lock until the first pick, 2.2.1) and a pause button. Hidden while paused / dying / picking an upgrade
   so taps reach those menus. Tested with puppeteer touch events. Not tested on a real phone.
 
 ## Accessibility / readability

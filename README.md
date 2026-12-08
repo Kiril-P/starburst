@@ -55,10 +55,11 @@ npm install
 npm run dev              # dev server with hot reload (http://localhost:5173, ?scene=Game jumps straight into a run)
 npm run build            # production build in dist/ (relative paths: upload the folder anywhere, e.g. itch.io)
 npm run preview          # serve the production build
-npm run check            # static checks: syntax, sprite maps, texture contract, PWA manifest
+npm run check            # static checks (syntax, sprite maps, texture contract, PWA manifest) + the unit tests
+npm run test:unit        # unit tests for the pure game logic (waves, boards, upgrade offers, combo): plain node --test
 npm run test:smoke       # headless smoke test of the whole game loop (needs Chrome; set CHROME_PATH if not found)
 npm run test:smoke:prod  # same, plus the production bundle and its service worker
-npm run test:server      # online API: validation, ranking, rate limit, summary (Node 22.13+)
+npm run test:server      # online API: validation, ranking, rate limit, summary, migrations vs schema (Node 22.13+)
 npm run test:online      # the real game against the real API handler: callsign, world board, offline queue
 npm run server:dev       # local API on :8787 (VITE_API_URL=http://localhost:8787 npm run dev to use it)
 npm run telemetry        # real-player balance report from the API (see server/README.md)
