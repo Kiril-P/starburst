@@ -43,7 +43,7 @@ export default class SysOverlay extends Phaser.Scene {
             const g = this.run;
             const live = !!(g && !g.paused && !g.dying && !g.upgradeScreen && g.player && g.player.alive);
             this.touch.setVisible(live);
-            if (live) { this.touch.setUnlocked(g.player.levels); this.touch.update(); }
+            if (live) { this.touch.setModule(g.player.module); this.touch.update(); }
         }
         const show = save.showFps;
         this.fps.setVisible(show);

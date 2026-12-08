@@ -8,6 +8,7 @@ import Background from '../fx/Background.js';
 import Fx from '../fx/Fx.js';
 import Hud from '../ui/Hud.js';
 import UpgradeScreen from '../ui/UpgradeScreen.js';
+import { touchWanted } from '../ui/TouchControls.js';
 import PauseMenu from '../ui/PauseMenu.js';
 import { save } from '../systems/Save.js';
 import { COLORS } from '../art/palette.js';
@@ -180,7 +181,7 @@ export default class Game extends Phaser.Scene {
         if (opt.tag === 'SYNERGY' || opt.id.startsWith('w:')) { this.hud.toast(`${opt.title} ${opt.tag === 'SYNERGY' ? 'SYNERGY' : 'ONLINE'}`, opt.tag === 'SYNERGY' ? '#ffb547' : '#39e7ff'); return; }
         const br = parseBranch(opt.id);
         if (br) { this.hud.toast(`${br.def.title}  ${UPGRADES[br.module].title} LV${br.level}`, '#39e7ff'); return; }
-        if (UPGRADES[opt.id]) this.hud.toast(`${UPGRADES[opt.id].title} ONLINE  [${this.player.input.label('dash')}]`, '#39e7ff');
+        if (UPGRADES[opt.id]) this.hud.toast(`${UPGRADES[opt.id].title} ONLINE${touchWanted() ? '' : `  [${this.player.input.label('dash')}]`}`, '#39e7ff');
     }
 
     update(time, delta) {

@@ -1,6 +1,7 @@
 // On-screen controls for touch devices, drawn by the SysOverlay scene above the Game scene and only while a run is
 // live (hidden when paused / picking an upgrade, so taps reach those menus). Everything becomes virtual key presses.
-//   left 45% of the screen: floating stick (touch anywhere, drag)   right side: FIRE (hold) + DASH / SHIELD / PHASE
+//   left 45% of the screen: floating stick (touch anywhere, drag)   right side: FIRE (hold) + the ONE defensive module
+//   (2.2: the ship holds one module on one key; the button shows that module's icon, a lock until the first is picked)
 //   top-centre: pause
 import { W, H, DEPTH } from '../config.js';
 import { COLORS } from '../art/palette.js';
@@ -10,12 +11,12 @@ import { setVirtualKey, releaseSource, tapVirtualKey } from '../systems/virtualK
 const SRC = 'touch';
 const STICK_R = 22, KNOB_R = 8, DEAD = 6;
 const BUTTONS = [
-    { id: 'fire', action: 'fire', x: W - 52, y: H - 62, r: 22, label: 'FIRE', color: COLORS.C, hold: true },
-    { id: 'dash', action: 'dash', x: W - 108, y: H - 30, r: 14, icon: 'icon_dash', color: COLORS.b, ability: 'dash' },
-    { id: 'shield', action: 'shield', x: W - 112, y: H - 78, r: 14, icon: 'icon_forcefield', color: COLORS.C, ability: 'forcefield' },
-    { id: 'phase', action: 'phase', x: W - 70, y: H - 116, r: 14, icon: 'icon_phase', color: COLORS.M, ability: 'phase' },
-    { id: 'pause', action: 'back', x: W / 2, y: 14, r: 10, label: 'II', color: COLORS[5] }
+    { id: 'fire', action: 'fire', x: W - 50, y: H - 66, r: 25, label: 'FIRE', color: COLORS.C, hold: true },
+    { id: 'ability', action: 'dash', x: W - 106, y: H - 62, r: 18,   // left of FIRE, clear of the quest tracker (bottom right)
+      icon: 'icon_lock', color: COLORS.C, ability: true },
+    { id: 'pause', action: 'back', x: W / 2, y: 14, r: 11, label: 'II', color: COLORS[5] }
 ];
+const MODULE_LOOK = { dash: ['icon_dash', COLORS.C], forcefield: ['icon_forcefield', COLORS.C], phase: ['icon_phase', COLORS.M] };
 
 export function touchWanted() {
     if (new URLSearchParams(location.search).get('touch') === '1') return true;   // force on for testing
@@ -39,6 +40,7 @@ export default class TouchControls {
         scene.input.on('pointermove', this.move, this);
         scene.input.on('pointerup', this.up, this);
         scene.input.on('pointerupoutside', this.up, this);
+        this.visible = true;   // so the next call really hides everything (the objects are created visible)
         this.setVisible(false);
     }
 
@@ -51,14 +53,16 @@ export default class TouchControls {
         this.dirty = true;
     }
 
-    /** abilities: { dash: bool, forcefield: bool, phase: bool } unlocked flags from the player */
-    setUnlocked(levels) {
-        let changed = false;
-        for (const b of BUTTONS) if (b.ability) {
-            const u = !!levels[b.ability];
-            if (this.unlocked[b.id] !== u) { this.unlocked[b.id] = u; changed = true; }
-        }
-        if (changed) this.dirty = true;
+    /** the player's held module id ('dash' | 'forcefield' | 'phase') or null: the ability button shows it */
+    setModule(module) {
+        if (module === this.module) return;
+        this.module = module;
+        const i = BUTTONS.findIndex((b) => b.ability);
+        const [icon, color] = MODULE_LOOK[module] ?? ['icon_lock', COLORS[3]];
+        this.labels[i].setTexture(icon);
+        this.abilityColor = color;
+        this.unlocked.ability = !!MODULE_LOOK[module];
+        this.dirty = true;
     }
 
     down(p) {
@@ -119,7 +123,7 @@ export default class TouchControls {
             const locked = b.ability && !this.unlocked[b.id];
             const hot = this.pressed === b.id || [...this.btnPointers.values()].includes(b);
             g.fillStyle(COLORS.k, hot ? 0.7 : 0.45).fillCircle(b.x, b.y, b.r);
-            g.lineStyle(1, locked ? COLORS[3] : b.color, hot ? 1 : 0.7).strokeCircle(b.x, b.y, b.r);
+            g.lineStyle(1, locked ? COLORS[3] : b.ability ? this.abilityColor : b.color, hot ? 1 : 0.7).strokeCircle(b.x, b.y, b.r);
             this.labels[i].setAlpha(locked ? 0.35 : hot ? 1 : 0.8);
         });
     }

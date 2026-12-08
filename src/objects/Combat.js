@@ -157,7 +157,9 @@ export default class Combat {
         const dead = g.player.damage(amount);
         if (hp0 > g.player.hp) g.runlog.hurt(src, hp0 - g.player.hp, dead);
         this.waveHits++;
+        const lost = g.combo.mult;
         g.combo.reset();
+        if (lost >= 4 && !dead && g.hud.toasts.items.length < 2) g.hud.toast(`COMBO x${lost} LOST`, '#ff6a5c', 900);   // say why the multiplier just fell (low priority: never pushes a tip out)
         if (dead) { g.startDeath(); return; }
         const now = g.game.loop.time;
         if (now - (this.lastHurt || -1e9) > HURT_SFX_GAP) { this.lastHurt = now; g.audio.play('player-damaged', { vol: 0.8 }); }

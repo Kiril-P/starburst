@@ -69,8 +69,9 @@ export default class AbilitySlot {
             this.icon.setTexture(unlocked ? this.opts.icon : 'icon_lock');
             if (state === 'cool') this.icon.setTint(COLORS[4]); else this.icon.clearTint();
             this.label.setColor(state === 'locked' ? TEXT.muted : state === 'cool' ? TEXT.dim : TEXT.light);
-            if (a && a.key && a.key !== this.label.text) { this.label.setText(a.key); centerText(this.label, this.x); }
         }
+        // outside the state switch: the first update can arrive before the player's ability state exists (a undefined)
+        if (a && a.key != null && a.key !== this.label.text) { this.label.setText(a.key); centerText(this.label, this.x); }
 
         // the active state blinks; ready shows a glint running round the ring for the first 600ms of every 2.4s
         const blink = active ? ((this.glintT / 90) | 0) & 1 : 0;
