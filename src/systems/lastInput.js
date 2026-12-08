@@ -2,16 +2,22 @@
 // key names, a pad shows pad buttons and a phone shows nothing it can't press. It starts from the device guess
 // (coarse pointer -> touch) and switches on the first real event of another kind:
 //   keyboard: a trusted keydown (pads and touch controls send synthetic keys tagged `virtualAction`, see virtualKeys.js)
-//   touch:    a pointerdown whose pointerType is 'touch' or 'pen'
+//   touch:    a pointerdown whose pointerType is 'touch' or 'pen' (a mouse pointerdown counts as keyboard)
 //   gamepad:  markInput('gamepad') from systems/gamepad.js when a button or the stick moves
 const listeners = new Set();
 let current = null;
 let installed = false;
+let forced = null;
+
+/** ?touch=1 (QA on a desktop): touch from the start and it stays touch, whatever else is pressed */
+function forcedTouch() {
+    try { return new URLSearchParams(location.search).get('touch') === '1'; } catch (e) { return false; }
+}
 
 /** the device guess: a coarse pointer with touch points (or ?touch=1 for testing) */
 export function coarse() {
     try {
-        if (new URLSearchParams(location.search).get('touch') === '1') return true;   // forced (testing)
+        if (forcedTouch()) return true;
         return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
     } catch (e) { return false; }
 }
@@ -23,6 +29,8 @@ export function lastInput() {
 
 export function markInput(kind) {
     if (lastInput() === kind) return;
+    if (forced === null) forced = typeof window !== 'undefined' && forcedTouch();
+    if (forced) return;
     current = kind;
     for (const fn of [...listeners]) fn(kind);
 }
@@ -53,7 +61,8 @@ export function installInputTracking() {
     if (installed || typeof window === 'undefined') return;
     installed = true;
     window.addEventListener('keydown', (e) => { if (!e.virtualAction && e.isTrusted !== false && !e.repeat && !NOT_PLAY.test(e.key || '')) markInput('keyboard'); }, true);
-    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') markInput('touch'); }, true);
+    // a mouse click means a desk setup (keyboard hints); a finger or a pen means touch
+    window.addEventListener('pointerdown', (e) => { markInput(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'keyboard'); }, true);
 }
 
 const WORDS = {
