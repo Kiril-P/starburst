@@ -56,7 +56,7 @@ export default class Player {
         this.keys = this.input.keys;   // { left, right, up, down, fire, ... }.isDown
         // one module, one key: the HUD shows the primary ABILITY key; the two alternates (old Z / X) fire it too
         // touch players press the on-screen button, so a keyboard key under the HUD ring would only confuse
-        for (const id of MODULE_IDS) this.hudAbilities[id].key = touchWanted() ? ' ' : this.input.label('dash');
+        for (const id of MODULE_IDS) this.hudAbilities[id].key = touchWanted() ? '' : this.input.label('dash');
         // presses are queued from key events (not polled with JustDown) so a tap shorter than a frame still counts
         this.queued = { ability: false, fire: false };
         for (const action of ['dash', 'shield', 'phase']) this.input.onPress(action, () => { this.queued.ability = true; });

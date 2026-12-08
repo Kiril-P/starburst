@@ -12,7 +12,8 @@ const SRC = 'touch';
 const STICK_R = 22, KNOB_R = 8, DEAD = 6;
 const BUTTONS = [
     { id: 'fire', action: 'fire', x: W - 50, y: H - 66, r: 25, label: 'FIRE', color: COLORS.C, hold: true },
-    { id: 'ability', action: 'dash', x: W - 104, y: H - 34, r: 18, icon: 'icon_lock', color: COLORS.C, ability: true },
+    { id: 'ability', action: 'dash', x: W - 106, y: H - 62, r: 18,   // left of FIRE, clear of the quest tracker (bottom right)
+      icon: 'icon_lock', color: COLORS.C, ability: true },
     { id: 'pause', action: 'back', x: W / 2, y: 14, r: 11, label: 'II', color: COLORS[5] }
 ];
 const MODULE_LOOK = { dash: ['icon_dash', COLORS.C], forcefield: ['icon_forcefield', COLORS.C], phase: ['icon_phase', COLORS.M] };
@@ -60,7 +61,7 @@ export default class TouchControls {
         const [icon, color] = MODULE_LOOK[module] ?? ['icon_lock', COLORS[3]];
         this.labels[i].setTexture(icon);
         this.abilityColor = color;
-        this.unlocked.ability = !!module;
+        this.unlocked.ability = !!MODULE_LOOK[module];
         this.dirty = true;
     }
 
