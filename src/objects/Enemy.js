@@ -109,6 +109,7 @@ export default class Enemy extends Phaser.GameObjects.Sprite {
                 // ...and hold fire while right next to the ship: an aimed shot from 40 px can't be read in time
                 const dx = c.px - this.x, dy = c.py - this.y;
                 if (this.nextFire <= 0 && dx * dx + dy * dy < POINT_BLANK * POINT_BLANK) this.nextFire = 250;
+                if (this.nextFire <= 0 && c.holdFire) this.nextFire = 250;   // first-run grace start (scenes/run/Onboarding.js)
                 if (this.nextFire <= 0) {
                     this.nextFire += this.type.fireRate * c.fireRateMod;
                     this.type.attack(this, c, this.tier);
