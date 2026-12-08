@@ -313,3 +313,38 @@ unchanged, so the curve across a run stays as tuned in pass 1.
 - **Starburst** is 208 px tall at 2x: its top ray tip sits under the HUD and the bottom ray reaches y ≈ 200 (the player keeps the
   bottom ~45%, the other bosses leave ~55%). Its lances, walls and wells were moved with the hull.
 - Whether ARMOUR 0.15 feels like armour (sparks, slow bar) or just like a slow boss, especially with spread and drones.
+
+---
+
+# Pass 4: late-game tension after 2.2 (2026-12-08)
+
+2.2 (one defensive module, branching upgrades, 2x bosses) left the second half of a run soft. Measured on 30 bot runs
+(normal difficulty, casual + skilled, 3 ships x 5 seeds, same bot code before and after):
+
+| | before (2.2.0) | after | target |
+|---|---|---|---|
+| skilled: beat the final (of runs that reached it) | 10/11 | 7/13 | 30-50 % of all skilled runs |
+| final fight (median s, kills) | 79 | 105 | 120-180 |
+| main bosses at waves 10/15 (median s) | Tempest 26, Prism 32, Colossus 31, Hive 36 | 33, 40, 41, 45 | 40-90 |
+| deaths per wave (share of runs that played it) | 5: 10 %, 14: 25 %, 17: 20 %, 20: 8 % | 10: 14 %, 17: 20 %, 19: 13 %, 20: 50 % | difficulty rises to the final |
+| casual median wave (normal / speedy / tank) | 12 / 5 / 17 | 12 / 10 / 17 | 5-9 |
+| skilled median wave, speedy | 14 | 20 | |
+
+Waves 1-4 were left alone: 2-13 hull lost per wave, nobody dies before the Warden, and screenshots of wave 4 (the busiest
+early wave, up to 27 ships) read cleanly. The early game was already readable; the problem was the back half.
+
+## Changes
+
+| knob | before | after | why |
+|---|---|---|---|
+| HULL PLATING card | max hull x1.2 (compounding) **and full repair** | +15 % of the starting hull per plate, no repair | It was strictly better than REPAIR (45 vs 17 picks) and offered every time once the module and thrusters were maxed, so late runs stacked 2x hull at full health. Now it is a choice: grow, or heal. |
+| `BOSSES.hpByWave` 10 / 15 / 18 / 20 | 1.3 / 2.4 / 4 / 10 | 1.6 / 3.1 / 4.6 / 13 | late fights ended before their patterns cycled |
+| Tempest / Hive base HP | 960 / 1340 | 1500 / 1650 | Tempest died in 19 s taking no damage, even after the wave scaling |
+| speedy hull | 80 | 90 | speedy trailed far behind (casual median wave 5) |
+
+## Still for a human
+
+- The final at 105 s is still under 120-180 s, but already kills half the skilled bots; raise `hpByWave[20]` only if
+  humans find it short.
+- The casual bot still reaches wave 12 on normal (target 5-9). It was the same before this pass; it's a guess at a casual human.
+- HULL PLATING: check the card reads as a trade-off (it says "Does not repair damage").
