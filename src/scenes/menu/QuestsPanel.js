@@ -15,6 +15,7 @@ export default class QuestsPanel extends OverlayScene {
         const quests = evaluateQuests(save);
         const done = quests.filter((q) => q.done).length;
         const fresh = new Set(this.data0.fresh ?? []);
+        this.hintOff();
         setTextKeep(this.hint, `${done}/${quests.length} COMPLETE`);
         this.hint.setColor(done === quests.length ? PALETTE.L : PALETTE.C);
 

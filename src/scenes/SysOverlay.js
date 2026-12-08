@@ -11,6 +11,7 @@ import { save } from '../systems/Save.js';
 import { pxText } from '../ui/text.js';
 import GamepadBridge from '../systems/gamepad.js';
 import TouchControls, { touchWanted } from '../ui/TouchControls.js';
+import { lastInput, onInputChange } from '../systems/lastInput.js';
 
 export default class SysOverlay extends Phaser.Scene {
     constructor() { super({ key: 'SysOverlay', active: false }); }
@@ -19,7 +20,9 @@ export default class SysOverlay extends Phaser.Scene {
         this.fps = pxText(this, W / 2, 2, '', { size: 8, origin: [0, 0], color: '#b7ff4a' }).setDepth(DEPTH.MODAL + 100);
         this.fpsT = 0;
         this.pads = new GamepadBridge();
+        // created on touch devices, or the first time a touchscreen laptop is touched; shown only while touch is the input in use
         this.touch = touchWanted() ? new TouchControls(this) : null;
+        this.offInput = onInputChange((k) => { if (k === 'touch' && !this.touch) this.touch = new TouchControls(this); });
         // window blur covers alt-tab and clicking outside; 'hidden' covers tab switches (Phaser also stops the loop)
         this.game.events.on(Phaser.Core.Events.BLUR, this.autoPause, this);
         this.game.events.on(Phaser.Core.Events.HIDDEN, this.autoPause, this);
@@ -41,7 +44,7 @@ export default class SysOverlay extends Phaser.Scene {
         this.pads.poll();
         if (this.touch) {
             const g = this.run;
-            const live = !!(g && !g.paused && !g.dying && !g.upgradeScreen && g.player && g.player.alive);
+            const live = !!(g && !g.paused && !g.dying && !g.upgradeScreen && g.player && g.player.alive) && lastInput() === 'touch';
             this.touch.setVisible(live);
             if (live) { this.touch.setModule(g.player.module); this.touch.update(); }
         }

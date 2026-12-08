@@ -1,6 +1,7 @@
 // Sector-complete recap, shown over the paused Game scene after each boss (launched by scenes/run/RunMeta.js).
 // Brief on purpose: a title stamp, five stat rows that count up, then CONTINUE (any key / click, or it carries
 // on by itself after AUTO_MS). data: { sector, boss, timeMs, score, kills, graze, maxCombo, hull, total, credits }
+import { bindHint, word } from '../systems/lastInput.js';
 import Phaser from 'phaser';
 import { W, H, DEPTH } from '../config.js';
 import { COLORS, PALETTE } from '../art/palette.js';
@@ -55,7 +56,8 @@ export default class SectorComplete extends Phaser.Scene {
         });
         // auto-continue meter + hint
         const my = py + ph - 22;
-        this.hint = centerText(pxText(this, 0, 0, 'ENTER  CONTINUE', { color: PALETTE.b, spacing: 1 }), W / 2, my);
+        this.hint = centerText(pxText(this, 0, 0, '', { color: PALETTE.b, spacing: 1 }), W / 2, my);
+        bindHint(this, this.hint, () => `${word('confirm')}  CONTINUE`, (t) => centerText(t, W / 2));
         this.meter = this.add.graphics();
         this.meterBox = { x: px + 40, y: my + 9, w: PW - 80 };
         content.add([this.hint, this.meter]);

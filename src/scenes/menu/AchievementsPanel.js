@@ -1,6 +1,7 @@
 // ACHIEVEMENTS overlay: every achievement in a two-column grid. Unlocked = its badge, white title and the
 // unlock date; locked = the steel "?" medal and a dimmed title, but the goal text is always shown so players
 // know what to chase. Data: systems/achievements.js.
+import { bindHint, word } from '../../systems/lastInput.js';
 import { COLORS, PALETTE } from '../../art/palette.js';
 import { save } from '../../systems/Save.js';
 import { ACHIEVEMENTS } from '../../systems/achievements.js';
@@ -15,7 +16,8 @@ export default class AchievementsPanel extends OverlayScene {
     build(b) {
         const have = save.achievements;
         const done = ACHIEVEMENTS.filter((a) => a.id in have).length;
-        setTextKeep(this.hint, `${done}/${ACHIEVEMENTS.length} UNLOCKED   ESC BACK`);
+        this.hintOff();
+        bindHint(this, this.hint, () => `${done}/${ACHIEVEMENTS.length} UNLOCKED   ${word('back')} BACK`);
         this.hint.setColor(done === ACHIEVEMENTS.length ? PALETTE.L : PALETTE.C);
         const g = this.add.graphics();
         this.root.add(g);
