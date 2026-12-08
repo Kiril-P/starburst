@@ -19,13 +19,18 @@ export default class Onboarding {
         this.moved = false; this.fired = false;
         this.graceLeft = 0;
         if (!this.on) return;
-        scene.enemyCtx.holdFire = true;   // until the wave starts + the player moves (or GRACE_MS)
+        // the grace start: not on a Daily Run, whose scores share one seeded board with everyone's
+        this.grace = !scene.run?.daily;
+        if (this.grace) scene.enemyCtx.holdFire = true;   // until the wave starts + the player moves (or GRACE_MS)
+        // a fire tap shorter than a frame never shows in isDown: hear it from the press edge too (one handler per action)
+        const input = scene.player?.input, prev = input?.handlers?.fire;
+        if (input) input.onPress('fire', () => { this.fired = true; prev?.(); });
         const d = DEPTH.HUD - 1;
         this.card = scene.add.container(0, 0).setDepth(d).setAlpha(0);
         this.cardBg = scene.add.rectangle(W / 2, CARD_Y, 260, 60, 0x0b1430, 0.88).setStrokeStyle(1, 0x39e7ff);
         this.cardMove = pxText(scene, 0, 0, '', { size: 16, font: 'TITLE', color: '#f4faff' });
         this.cardFire = pxText(scene, 0, 0, '', { size: 16, font: 'TITLE', color: '#f4faff' });
-        this.cardSub = pxText(scene, 0, 0, 'DODGE THE PINK SHOTS', { size: 8, color: '#39e7ff' });
+        this.cardSub = pxText(scene, 0, 0, 'DODGE THE ENEMY SHOTS', { size: 8, color: '#39e7ff' });   // no colour: ENEMY BULLETS can be pink, orange or high-contrast
         this.card.add([this.cardBg, this.cardMove, this.cardFire, this.cardSub]);
         this.hints = {};
         for (const k of ['up', 'down', 'left', 'right', 'above', 'below']) {
@@ -38,8 +43,13 @@ export default class Onboarding {
 
     /** (re)write every text for the input in use */
     words() {
-        if (!this.on || !this.card) return;
+        if (!this.on) return;
         const t = helpText(lastInput());
+        if (this.hints) {
+            for (const [k, o] of Object.entries(this.hints)) o.setText(t.ship[k] ?? '');
+            this.follow(this.g.player);
+        }
+        if (!this.card) return;
         this.cardMove.setText(`${t.move}  MOVE`);
         this.cardFire.setText(`${t.fire}  FIRE`);
         centerText(this.cardMove, W / 2, CARD_Y - 17);
@@ -47,7 +57,6 @@ export default class Onboarding {
         centerText(this.cardSub, W / 2, CARD_Y + 19);
         this.cardBg.setSize(Math.max(220, this.cardMove.width + 32, this.cardFire.width + 32), 60);
         this.cardBg.setPosition(W / 2, CARD_Y);
-        for (const [k, o] of Object.entries(this.hints)) o.setText(t.ship[k] ?? '');
     }
 
     /** the wave-1 intro is on screen: show the card under the banner, and the ship hints */
@@ -71,12 +80,13 @@ export default class Onboarding {
         if (!this.moved && (k.left.isDown || k.right.isDown || k.up.isDown || k.down.isDown || Math.hypot(p.vx, p.vy) > 30)) this.moved = true;
         if (!this.fired && k.fire.isDown) this.fired = true;
         // grace ends on the first move, or GRACE_MS after the wave started, or as soon as wave 1 is over
+        if (!this.grace && this.card && this.moved && !this.cardGoing) { this.cardGoing = true; this.fade([this.card]); }
         if (g.enemyCtx.holdFire && (this.moved || (this.graceLeft > 0 && (this.graceLeft -= dt) <= 0) || g.waves.wave > 1)) this.endGrace();
         // the card goes with the grace; the ship hints once the player has both moved and fired (or wave 1 ends)
         if (this.card && !g.enemyCtx.holdFire && !this.cardGoing) {
             this.cardGoing = true;
             this.fade([this.card]);
-            if (this.hints && !this.fired) g.tweens.add({ targets: this.hints.above, alpha: 0.95, duration: 260, delay: 300 });   // the card said it; now the ship does
+            if (this.hints && !this.fired) this.aboveIn = g.tweens.add({ targets: this.hints.above, alpha: 0.95, duration: 260, delay: 300 });   // the card said it; now the ship does
         }
         if (this.hints && ((this.moved && this.fired) || g.waves.wave > 1) && !this.hintsGoing) { this.hintsGoing = true; this.fade(Object.values(this.hints)); }
         if (this.hints && !this.hintsGoing) this.follow(p);
@@ -86,6 +96,7 @@ export default class Onboarding {
     endGrace() { this.g.enemyCtx.holdFire = false; }
 
     follow(p) {
+        if (!p || !this.hints) return;
         const h = this.hints, x = Math.round(p.x), y = Math.round(p.y);
         if (h.left.text) centerText(h.left, x - 40, y);
         if (h.right.text) centerText(h.right, x + 40, y);
@@ -96,6 +107,7 @@ export default class Onboarding {
     }
 
     fade(objs) {
+        if (this.hints && objs.includes(this.hints.above)) this.aboveIn?.stop();   // don't let a late fade-in fight the fade-out
         this.g.tweens.add({
             targets: objs, alpha: 0, duration: 400,
             onComplete: () => {

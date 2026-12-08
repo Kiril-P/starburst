@@ -185,12 +185,14 @@ export default class Game extends Phaser.Scene {
         if (!said) return;
         this.hud.toast(said.toast, said.color);
         // after the pick screen has flown out (ui/UpgradeScreen.js: ~520 ms), so the pulse isn't drawn under its dim
-        uiDelay(this, 500, () => {
+        const pulse = () => {
+            if (this.paused) { uiDelay(this, 100, pulse); return; }   // uiDelay runs on while paused; Fx does not
             const p = this.player;
             if (!p || this.dying) return;
             this.fx.shockwave(Math.round(p.x), Math.round(p.y), Phaser.Display.Color.HexStringToColor(said.color).color, 1.2);
             this.fx.floatText(Math.round(p.x), Math.round(p.y - 30), said.name, said.color, 16);
-        });
+        };
+        uiDelay(this, 500, pulse);
     }
 
     update(time, delta) {
