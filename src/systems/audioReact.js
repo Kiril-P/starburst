@@ -35,6 +35,9 @@ function update(time, dt) {
     R.pulse *= Math.exp(-dt / 200);
     // muted music shouldn't drive visuals: the beats would be "inaudible flashes"
     if (!an || save.musicVolume <= 0 || an.context.state !== 'running') { R.bass *= 0.9; R.level *= 0.9; popBeats(() => {}); return; }
+    // the FFT runs on the main thread when it is read: 30 reads a second are plenty for glows (it was every frame)
+    if ((R.acc = (R.acc || 0) + dt) < 33) { popBeatsNow(); return; }
+    const step = R.acc; R.acc = 0;
     if (!R.bins || R.bins.length !== an.frequencyBinCount) R.bins = new Float32Array(an.frequencyBinCount);
     an.getFloatFrequencyData(R.bins);           // dB per bin
     const hzPerBin = an.context.sampleRate / an.fftSize;
@@ -48,12 +51,18 @@ function update(time, dt) {
         if (i >= b0 && i <= b1) bassP += p;
     }
     // auto-gain: normalise against a slowly decaying recent peak so quiet and loud tracks both span 0..1
-    R.peak = Math.max(bassP, (R.peak || 1e-9) * Math.exp(-dt / 4000));
-    R.peakAll = Math.max(allP, (R.peakAll || 1e-9) * Math.exp(-dt / 4000));
+    R.peak = Math.max(bassP, (R.peak || 1e-9) * Math.exp(-step / 4000));
+    R.peakAll = Math.max(allP, (R.peakAll || 1e-9) * Math.exp(-step / 4000));
     const bass = Math.sqrt(bassP / R.peak), all = Math.sqrt(allP / R.peakAll);
-    R.bass += (bass - R.bass) * (bass > R.bass ? 0.6 : 0.15);
-    R.level += (all - R.level) * (all > R.level ? 0.3 : 0.05);
-    // beats are scheduled by the sequencer; this hands out the ones that are sounding now
+    // the smoothing factors were tuned per 60 fps frame; scale them to the time since the last read
+    const k = (f) => 1 - Math.pow(1 - f, step / 16.7);
+    R.bass += (bass - R.bass) * k(bass > R.bass ? 0.6 : 0.15);
+    R.level += (all - R.level) * k(all > R.level ? 0.3 : 0.05);
+    popBeatsNow();
+}
+
+// beats are scheduled by the sequencer; this hands out the ones that are sounding now (every frame: beats stay exact)
+function popBeatsNow() {
     popBeats((strength) => {
         R.beats++;
         R.pulse = Math.max(R.pulse, strength);

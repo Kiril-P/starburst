@@ -15,11 +15,15 @@ const BUTTONS = [
 export default class GamepadBridge {
     constructor() {
         this.known = new Set();
+        if (typeof window !== 'undefined') window.addEventListener('gamepadconnected', () => { this.seenPad = true; });
         this.held = {};   // src -> action -> pressed last poll
         this.want = { up: false, down: false, left: false, right: false, fire: false, back: false, dash: false, shield: false, phase: false };
     }
 
     poll() {
+        // navigator.getGamepads() is not free: until a pad has connected, look every 30th frame (the connect event is the
+        // fast path; the slow poll covers browsers that only expose a pad on its first press)
+        if (!this.known.size && !this.seenPad && (this.skip = ((this.skip || 0) + 1) % 30) !== 0) return;
         const pads = navigator.getGamepads ? navigator.getGamepads() : [];
         const seen = new Set();
         for (const pad of pads) {
