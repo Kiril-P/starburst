@@ -38,6 +38,7 @@ export default class BossGallery extends OverlayScene {
     build(b) {
         this.log = bossLog();
         const { seen, down, total } = galleryCounts();
+        this.hintOff();
         setTextKeep(this.hint, `SEEN ${seen}/${total}   DOWN ${down}/${total}`);
         this.hint.setColor(down === total ? PALETTE.L : PALETTE.C);
         const g = this.add.graphics();

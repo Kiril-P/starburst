@@ -4,6 +4,9 @@ import '@fontsource/silkscreen';
 import { W, H } from './config.js';
 import { SCENES } from './scenes/index.js';
 import { installPixelScaling } from './systems/display.js';
+import { installInputTracking } from './systems/lastInput.js';
+
+installInputTracking();
 
 const config = {
     type: Phaser.AUTO,

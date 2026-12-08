@@ -3,6 +3,7 @@
 // Don't use scene.pause() on the Game scene while this is open: a paused scene receives no input. Freezing physics,
 // scene.time and tweens is fine, the menu animates on the game clock.
 // QUIT TO MENU asks for a second press within 2s, so a stray ENTER can't throw a run away.
+import { bindHint, word } from '../systems/lastInput.js';
 import { W, H, DEPTH } from '../config.js';
 import { COLORS } from '../art/palette.js';
 import { pxText, centerText } from './text.js';
@@ -28,7 +29,9 @@ export default class PauseMenu {
         this.resumeBtn = new Button(scene, W / 2, cy - 6, 'RESUME', () => this.resume(), { w: 152, h: 22 });
         this.quitBtn = new Button(scene, W / 2, cy + 22, 'QUIT TO MENU', () => this.quit(), { w: 152, h: 22 });
         root.add([this.resumeBtn, this.quitBtn]);
-        root.add(centerText(pxText(scene, 0, 0, 'ESC  RESUME', { color: TEXT.muted, spacing: 1 }), W / 2, cy + 46));
+        const resumeHint = pxText(scene, 0, 0, '', { color: TEXT.muted, spacing: 1 });
+        bindHint(scene, resumeHint, (k) => (k === 'touch' ? '' : `${k === 'gamepad' ? 'START' : 'ESC'}  RESUME`), (t) => centerText(t, W / 2, cy + 46));
+        root.add(resumeHint);
         this.setShown(false);
     }
 

@@ -11,6 +11,7 @@ import { save } from '../systems/Save.js';
 import { pxText } from '../ui/text.js';
 import GamepadBridge from '../systems/gamepad.js';
 import TouchControls, { touchWanted } from '../ui/TouchControls.js';
+import { lastInput, onInputChange } from '../systems/lastInput.js';
 
 export default class SysOverlay extends Phaser.Scene {
     constructor() { super({ key: 'SysOverlay', active: false }); }
@@ -19,7 +20,12 @@ export default class SysOverlay extends Phaser.Scene {
         this.fps = pxText(this, W / 2, 2, '', { size: 8, origin: [0, 0], color: '#b7ff4a' }).setDepth(DEPTH.MODAL + 100);
         this.fpsT = 0;
         this.pads = new GamepadBridge();
+        // created on touch devices, or the first time a touchscreen laptop is touched; shown only while touch is the input in use
         this.touch = touchWanted() ? new TouchControls(this) : null;
+        // sync right away, so the touch that switched the input reaches the (now visible) controls in the same event
+        this.offInput = onInputChange((k) => { if (k === 'touch' && !this.touch) this.touch = new TouchControls(this); if (this.syncTouch()) this.touch.setModule(this.run.player.module); });
+        this.events.once('shutdown', this.offInput);
+        this.events.once('destroy', this.offInput);
         // window blur covers alt-tab and clicking outside; 'hidden' covers tab switches (Phaser also stops the loop)
         this.game.events.on(Phaser.Core.Events.BLUR, this.autoPause, this);
         this.game.events.on(Phaser.Core.Events.HIDDEN, this.autoPause, this);
@@ -37,14 +43,18 @@ export default class SysOverlay extends Phaser.Scene {
         if (g && !g.paused && !g.dying && !g.upgradeScreen && g.setPaused) g.setPaused(true);
     }
 
+    /** touch controls show only during a live run while touch is the input in use; returns whether they are shown */
+    syncTouch() {
+        if (!this.touch) return false;
+        const g = this.run;
+        const live = !!(g && !g.paused && !g.dying && !g.upgradeScreen && g.player && g.player.alive) && lastInput() === 'touch';
+        this.touch.setVisible(live);
+        return live;
+    }
+
     update(t, dt) {
         this.pads.poll();
-        if (this.touch) {
-            const g = this.run;
-            const live = !!(g && !g.paused && !g.dying && !g.upgradeScreen && g.player && g.player.alive);
-            this.touch.setVisible(live);
-            if (live) { this.touch.setModule(g.player.module); this.touch.update(); }
-        }
+        if (this.syncTouch()) { this.touch.setModule(this.run.player.module); this.touch.update(); }
         const show = save.showFps;
         this.fps.setVisible(show);
         if (show && (this.fpsT -= dt) <= 0) {

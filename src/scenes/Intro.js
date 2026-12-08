@@ -2,6 +2,7 @@
 // Lines type out one by one and the whole log drifts upward a pixel at a time; the logo stamps in at the end and
 // the scene wipes to the title. Any key / click skips. Marked as seen as soon as it starts, so a reload never
 // forces it twice.
+import { bindHint, word } from '../systems/lastInput.js';
 import Phaser from 'phaser';
 import { W, H, DEPTH } from '../config.js';
 import { COLORS, PALETTE } from '../art/palette.js';
@@ -50,7 +51,8 @@ export default class Intro extends Phaser.Scene {
         // cursor block that follows the typing
         this.cursor = this.add.rectangle(0, 0, 5, 7, COLORS.C).setOrigin(0, 0);
         this.crawl.add(this.cursor);
-        this.skipHint = pxText(this, W - 8, H - 14, 'ANY KEY  SKIP', { color: PALETTE[3], origin: [1, 0] }).setDepth(DEPTH.HUD);
+        this.skipHint = pxText(this, W - 8, H - 14, '', { color: PALETTE[3], origin: [1, 0] }).setDepth(DEPTH.HUD);
+        bindHint(this, this.skipHint, () => `${word('skip')}  SKIP`);
         this.line = 0; this.chars = 0; this.wait = 600; this.t = 0; this.driftT = 0; this.drift = 0;
 
         this.input.keyboard.on('keydown', () => this.finish());

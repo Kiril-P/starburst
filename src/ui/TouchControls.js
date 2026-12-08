@@ -18,10 +18,7 @@ const BUTTONS = [
 ];
 const MODULE_LOOK = { dash: ['icon_dash', COLORS.C], forcefield: ['icon_forcefield', COLORS.C], phase: ['icon_phase', COLORS.M] };
 
-export function touchWanted() {
-    if (new URLSearchParams(location.search).get('touch') === '1') return true;   // force on for testing
-    return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
-}
+export { coarse as touchWanted } from '../systems/lastInput.js';   // one device guess for the controls and the hints
 
 export default class TouchControls {
     constructor(scene) {
@@ -49,7 +46,8 @@ export default class TouchControls {
         this.visible = v;
         this.g.setVisible(v);
         this.labels.forEach((t) => t.setVisible(v));
-        if (!v) { releaseSource(SRC); this.stickId = null; this.btnPointers.clear(); }
+        // hiding drops everything held: the stick and any held button (FIRE), whose release would never arrive
+        if (!v) { releaseSource(SRC); for (const b of this.btnPointers.values()) releaseSource(`${SRC}-${b.id}`); this.stickId = null; this.btnPointers.clear(); }
         this.dirty = true;
     }
 

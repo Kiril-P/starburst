@@ -1,4 +1,5 @@
 // Small meta-progression read-outs shared by the title screen and the hangar.
+import { word } from '../../systems/lastInput.js';
 import { DEPTH } from '../../config.js';
 import { PALETTE } from '../../art/palette.js';
 import { sfx } from '../../systems/sfx.js';
@@ -34,7 +35,7 @@ export function shipInfoFor(id) {
 
 /** title-screen footer line under the ships: start hint, or where to unlock the selected ship */
 export function lockFooter(t, cx) {
-    t.setText(isShipUnlocked(save.ship) ? 'ENTER TO START' : 'LOCKED  -  SEE HANGAR');
+    t.setText(isShipUnlocked(save.ship) ? `${word('confirm')} TO START` : 'LOCKED  -  SEE HANGAR');
     t.x = Math.round(cx - t.width / 2);
 }
 

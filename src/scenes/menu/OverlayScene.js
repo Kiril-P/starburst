@@ -2,6 +2,9 @@
 // MainMenu, so it owns its keyboard/MenuNav while the title screen keeps animating underneath.
 // Subclasses implement build(body) (adding their objects to this.root so they animate with the panel) and may
 // override onKey(key).
+import { bindHint, word } from '../../systems/lastInput.js';
+import { setTextKeep } from './helpers.js';
+const keep = (t) => setTextKeep(t, t.text);   // re-anchor (origin [1,0]) after the hint text changes
 import Phaser from 'phaser';
 import { W, H, DEPTH } from '../../config.js';
 import { COLORS, PALETTE } from '../../art/palette.js';
@@ -35,7 +38,8 @@ export default class OverlayScene extends Phaser.Scene {
         rule.fillStyle(COLORS.c).fillRect(this.px + 14, this.py + 33, w - 28, 1);
         rule.fillStyle(COLORS.C).fillRect(this.px + 14, this.py + 33, 24, 1);
         // top-right header note (subclasses may replace it, e.g. quest count)
-        this.hint = text(this, this.px + w - 14, this.py + 18, 'ESC  BACK', { size: 8, origin: [1, 0], color: PALETTE[4] });
+        this.hint = text(this, this.px + w - 14, this.py + 18, '', { size: 8, origin: [1, 0], color: PALETTE[4] });
+        this.hintOff = bindHint(this, this.hint, () => `${word('back')}  BACK`, keep);   // panels that reuse the slot call hintOff()
         this.root.add([head, rule, this.hint]);
         this.body = { x: this.px + 14, y: this.py + 42, w: w - 28, h: h - 56 };
         this.build(this.body);

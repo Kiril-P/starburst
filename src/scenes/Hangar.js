@@ -2,6 +2,7 @@
 // cost, systems/meta.js META_UPGRADES), right column = ship bay (unlock NOVA DART / TITAN with credits or by
 // beating their challenge, and pick the ship to fly). UP/DOWN move, LEFT/RIGHT jump between the columns,
 // ENTER buys / selects, ESC back to the title. Reached from MainMenu via the wipe transition.
+import { bindHint, word } from '../systems/lastInput.js';
 import Phaser from 'phaser';
 import { W, H, DEPTH, SHIPS } from '../config.js';
 import { COLORS, PALETTE } from '../art/palette.js';
@@ -50,7 +51,8 @@ export default class Hangar extends Phaser.Scene {
         this.infoHead = text(this, 26, INFO_Y + 7, '', { font: 'TITLE', size: 8, color: PALETTE.b }).setDepth(DEPTH.HUD + 1);
         this.infoBody = text(this, 26, INFO_Y + 22, '', { size: 8, color: PALETTE[6] }).setDepth(DEPTH.HUD + 1);
         this.msg = text(this, W - 26, INFO_Y + 7, '', { size: 8, origin: [1, 0], color: PALETTE.L }).setDepth(DEPTH.HUD + 1);
-        text(this, W / 2, H - 12, 'ARROWS  MOVE     ENTER  BUY / SELECT     ESC  BACK', { size: 8, origin: [0.5, 0], color: PALETTE[3] }).setDepth(DEPTH.HUD);
+        const foot = text(this, W / 2, H - 12, '', { size: 8, origin: [0.5, 0], color: PALETTE[3] }).setDepth(DEPTH.HUD);
+        bindHint(this, foot, (k) => (k === 'touch' ? 'TAP A ROW  BUY / SELECT' : `${word('move', k)}  MOVE     ${word('confirm', k)}  BUY / SELECT     ${word('back', k)}  BACK`), (t) => setTextKeep(t, t.text));
 
         this.nav = new MenuNav(this, all, { onChange: (i, b) => this.showInfo(b) });
         this.showInfo(all[0]);

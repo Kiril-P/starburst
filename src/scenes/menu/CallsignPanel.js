@@ -2,12 +2,13 @@
 // reach the boards, and from RECORDS (C). Keyboard / gamepad: LEFT/RIGHT pick a slot, UP/DOWN cycle the character, letters and
 // digits type directly, BACKSPACE steps back, ENTER / SPACE saves, ESC skips. Touch / mouse: the arrows above and below each
 // slot, then OK. Saves to Save.callsign and emits 'done' (name) on the scene's events when it closes with a name.
+import { bindHint, word } from '../../systems/lastInput.js';
 import { PALETTE, COLORS } from '../../art/palette.js';
 import { Button } from '../../ui/widgets.js';
 import { uiSfx } from '../../systems/sfx.js';
 import { save } from '../../systems/Save.js';
 import OverlayScene from './OverlayScene.js';
-import { text } from './helpers.js';
+import { text, setTextKeep } from './helpers.js';
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const SLOT_W = 44;
@@ -20,7 +21,8 @@ export default class CallsignPanel extends OverlayScene {
         this.idx = start.map((c) => Math.max(0, CHARS.indexOf(c)));
         this.slot = 0;
         this.saved = false;
-        this.hint.setText('ESC  SKIP');
+        this.hintOff();
+        bindHint(this, this.hint, () => `${word('back')}  SKIP`, (t) => setTextKeep(t, t.text));
         const cx = b.x + b.w / 2, y = b.y + 38;
         this.cursor = this.add.graphics();
         this.root.add(this.cursor);

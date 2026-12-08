@@ -8,6 +8,7 @@ import Phaser from 'phaser';
 import { W, H, DEPTH } from '../config.js';
 import { COLORS, PALETTE } from '../art/palette.js';
 import { pxText, centerText } from './text.js';
+import { bindHint } from '../systems/lastInput.js';
 import { MenuNav, TEXT, RAMPS, SLICE, nine, uiTween, uiDelay } from './widgets.js';
 import { sfx } from '../systems/sfx.js';
 
@@ -141,8 +142,8 @@ export default class UpgradeScreen {
         const rule = scene.add.graphics();
         rule.fillStyle(COLORS.c, 1).fillRect(W / 2 - 150, 80, 120, 1).fillRect(W / 2 + 30, 80, 120, 1);
         for (let i = 0; i < 5; i++) rule.fillStyle(i === 2 ? COLORS.b : COLORS.C, 1).fillRect(W / 2 - 22 + i * 10, 79, 3, 3);
-        const hint = pxText(scene, 0, 0, '< > CHOOSE     ENTER SELECT', { color: TEXT.muted });
-        centerText(hint, W / 2, 296);
+        const hint = pxText(scene, 0, 0, '', { color: TEXT.muted });
+        this.hintOff = bindHint(scene, hint, (k) => (k === 'touch' ? 'TAP A CARD' : k === 'gamepad' ? 'D-PAD CHOOSE     A SELECT' : '< > CHOOSE     ENTER SELECT'), (t) => centerText(t, W / 2, 296));
         this.header = [title, sub, rule, hint];
         // the coming wave's name + tip: the calm moment to read what mid-fight banners only flash (jam feedback)
         if (opts.next) this.header.push(centerText(pxText(scene, 0, 0, opts.next, { color: TEXT.amber }), W / 2, 309));
@@ -214,6 +215,7 @@ export default class UpgradeScreen {
     destroy() {
         if (this.destroyed) return;
         this.destroyed = true;
+        this.hintOff();
         this.anims.forEach((a) => a.stop());
         this.nav.destroy();
         const k = this.scene.input && this.scene.input.keyboard;

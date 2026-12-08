@@ -12,7 +12,7 @@ import { text, setTextKeep } from './helpers.js';
 const ROW_H = 17;
 const SLOT_W = 66, SLOT_H = 13;
 const NAV = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', Space: 'ok' };
-const HINT = 'ENTER  REBIND     ARROWS  MOVE';
+const HINT = 'ENTER  REBIND     ARROWS  MOVE';   // keyboard-only on purpose: this panel rebinds keyboard keys
 
 export default class ControlsPanel extends OverlayScene {
     constructor() { super('MenuControls', 'CONTROLS', [330, 276]); }

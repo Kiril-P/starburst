@@ -1,5 +1,6 @@
 // DIFFICULTY overlay: EASY / NORMAL / HARD. LEFT/RIGHT previews (description + modifiers), ENTER/click confirms
 // and saves save.difficulty.
+import { bindHint, word } from '../../systems/lastInput.js';
 import { DIFFICULTIES } from '../../config.js';
 import { COLORS, PALETTE } from '../../art/palette.js';
 import { Button, MenuNav } from '../../ui/widgets.js';
@@ -41,7 +42,8 @@ export default class DifficultyPanel extends OverlayScene {
             this.root.add([l, v]);
             return { l, v, y };
         });
-        const foot = text(this, b.x + b.w / 2, b.y + b.h - 6, 'LEFT / RIGHT  CHOOSE     ENTER  CONFIRM', { size: 8, origin: [0.5, 1], color: PALETTE[4] });
+        const foot = text(this, b.x + b.w / 2, b.y + b.h - 6, '', { size: 8, origin: [0.5, 1], color: PALETTE[4] });
+        bindHint(this, foot, (k) => (k === 'touch' ? 'TAP TO CHOOSE' : `${word('choose', k)}  CHOOSE     ${word('confirm', k)}  CONFIRM`), (t) => setTextKeep(t, t.text));
         this.root.add(foot);
         this.nav = new MenuNav(this, this.buttons, { horizontal: true, initial: current });
         if (this.nav.i !== current) this.nav.focus?.(current, false);

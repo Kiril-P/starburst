@@ -3,7 +3,7 @@
 // All of it is gameplay data: there is nothing in here that identifies a player.
 import { save } from './Save.js';
 import { runInfo } from './meta.js';
-import { touchWanted } from '../ui/TouchControls.js';
+import { lastInput } from './lastInput.js';
 import { BUILD, ENV } from './net.js';
 
 const rid = () => {
@@ -12,11 +12,6 @@ const rid = () => {
     return Array.from(b, (v) => v.toString(36).padStart(2, '0')).join('').slice(0, 22);
 };
 
-const device = () => {
-    if (touchWanted()) return 'touch';
-    try { if ([...(navigator.getGamepads?.() || [])].some((p) => p && p.connected)) return 'gamepad'; } catch (e) { /* blocked */ }
-    return 'keyboard';
-};
 
 export default class RunLog {
     constructor(game) {
@@ -35,17 +30,27 @@ export default class RunLog {
         this.won = false;
         this.picks = [];       // [wave, card id] per upgrade screen (which cards people actually take)
         this.fpsSum = 0; this.fpsN = 0; this.fpsT = 0;
+        this.inputMs = {};     // input kind -> ms played with it (systems/lastInput.js); the run's device is the most used
         this.done = false;
     }
 
     tick(dt) {
         this.ms += dt;
+        const k = lastInput();
+        this.inputMs[k] = (this.inputMs[k] || 0) + dt;
         if (this.cur) this.cur[1] += dt;
         if ((this.fpsT += dt) >= 1000) {   // one frame-rate sample per simulated second
             this.fpsT -= 1000;
             const f = this.g.game.loop.actualFps;
             if (f > 0) { this.fpsSum += f; this.fpsN++; }
         }
+    }
+
+    /** the input this run was mostly played with */
+    device() {
+        let best = lastInput(), ms = -1;
+        for (const k in this.inputMs) if (this.inputMs[k] > ms) { best = k; ms = this.inputMs[k]; }
+        return best;
     }
 
     /** a wave starts (Game.waveHooks.onIntro) */
@@ -76,7 +81,7 @@ export default class RunLog {
             id: this.id, build: BUILD, env: ENV, mode: this.mode, day: this.day, ship: this.ship, diff: this.diff, outcome,
             won: this.won, assist: !save.leaderboardEligible, score: Math.max(0, Math.floor(score || 0)), wave: Math.max(1, wave || 1), dur: Math.round(this.ms),
             kills: stats?.kills ?? 0, graze: stats?.graze ?? 0, combo: stats?.maxCombo ?? 1, bosses: stats?.bosses ?? 0,
-            killer: outcome === 'death' ? this.killer : '', device: device(), quality: save.quality, fps: this.fpsN ? Math.round(this.fpsSum / this.fpsN) : 0,
+            killer: outcome === 'death' ? this.killer : '', device: this.device(), quality: save.quality, fps: this.fpsN ? Math.round(this.fpsSum / this.fpsN) : 0,
             waves: this.waves.map(([w, ms, hp, hits]) => [w, Math.round(ms), round(hp), hits]), dmg,
             picks: this.picks, uses: { ...(this.g.player?.uses || {}) }
         };
