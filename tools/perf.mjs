@@ -29,9 +29,9 @@ const SCENES = {
     // endless loop 2, a late wave (ENDLESS density x1.1, more bullets per pattern)
     endless: async (p) => {
         await p.evaluate(async () => {
-            const { ENDLESS } = await import('/src/objects/bosses/BossDirector.js');
-            const g = __dbg.scene, d = g.diff, c = g.enemyCtx;
-            if (ENDLESS) { d.enemyHealth *= ENDLESS.enemyHealth; d.enemySpawn *= ENDLESS.enemySpawn; c.damage *= ENDLESS.damage; c.density *= ENDLESS.density; g.endless = (g.endless || 0) + 1; }
+            const { applyEndlessStep } = await import('/src/objects/bosses/BossDirector.js');
+            if (!applyEndlessStep) throw new Error('BossDirector.applyEndlessStep missing');
+            applyEndlessStep(__dbg.scene);   // what Victory -> CONTINUE does
             __dbg.godMode(true); __dbg.skipToWave(39);
         });
         await sleep(8000);
@@ -39,6 +39,9 @@ const SCENES = {
     // worst case: the screen full of bullets
     spray: async (p) => { await p.evaluate(() => { __dbg.godMode(true); __dbg.skipToWave(12); }); await sleep(4000); await p.evaluate(() => __dbg.spray(600)); await sleep(500); }
 };
+
+for (const n of scenes) if (!SCENES[n]) { console.error(`unknown scene ${n} (have: ${Object.keys(SCENES).join(', ')})`); process.exit(2); }
+const save = () => { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(results, null, 1)); };
 
 const browser = await puppeteer.launch({
     executablePath: findChrome(), headless: 'new',
@@ -53,7 +56,9 @@ try {
         const errs = []; p.on('pageerror', (e) => errs.push(e.message));
         await p.evaluateOnNewDocument((q) => { try { localStorage.setItem('quality', q); } catch (e) { /* */ } }, qual);
         await p.goto(`${url}/?scene=Game&touch=1`);
-        for (let i = 0; i < 150 && !(await p.evaluate(() => !!window.__dbg?.scene?.player)); i++) await sleep(100);
+        let ready = false;
+        for (let i = 0; i < 150 && !(ready = await p.evaluate(() => !!window.__dbg?.scene?.player)); i++) await sleep(100);
+        if (!ready) throw new Error(`${name}: the game never started (is ${url} a dev server? __dbg exists only in dev builds)`);
         results.renderer ||= await p.evaluate(() => {
             const gl = document.createElement('canvas').getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
             return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown';
@@ -75,11 +80,9 @@ try {
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
         results.scenes[name] = { ...summarise(frames), state: st, top: offenders(profile), game: culprits(profile), errors: errs };
         await p.close();
+        save();   // after every scene, so a later failure keeps what was measured
     }
 } finally { await browser.close(); }
-
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, JSON.stringify(results, null, 1));
 console.log(`CPU x${rate}, ${secs}s per scene, quality ${qual}, renderer: ${results.renderer}`);
 for (const [n, r] of Object.entries(results.scenes)) {
     console.log(`\n## ${n}  (wave ${r.state.wave}${r.state.boss ? ' ' + r.state.boss : ''}, ${r.state.bullets} bullets, ${r.state.enemies} enemies)`);
@@ -130,7 +133,7 @@ function culprits(profile) {
         busy += profile.timeDeltas[i] || 0;
         for (let cur = id; cur !== undefined; cur = parent.get(cur)) {
             const f = byId.get(cur).callFrame;
-            if (!/\/src\//.test(f.url)) continue;
+            if (!/^https?:\/\/[^/]+\/src\//.test(f.url)) continue;   // the app's own sources, not node_modules/*/src
             const key = `${f.functionName || '(anon)'}|${f.url.replace(/^.*?\/src\//, 'src/').replace(/\?.*$/, '')}:${f.lineNumber + 1}`;
             tally.set(key, (tally.get(key) || 0) + (profile.timeDeltas[i] || 0));
             return;

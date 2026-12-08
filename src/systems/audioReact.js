@@ -1,4 +1,4 @@
-// Music reactivity: reads the music bus analyser once per frame and turns it into a few cheap signals for visuals.
+// Music reactivity: reads the music bus analyser ~30 times a second and turns it into a few cheap signals for visuals.
 //   getBass()   0..1 smoothed low-end energy (≈40-160 Hz)
 //   getLevel()  0..1 smoothed overall loudness
 //   getPulse()  0..1 envelope that jumps on each beat and decays (~200 ms) - handy for glows
@@ -36,7 +36,7 @@ function update(time, dt) {
     // muted music shouldn't drive visuals: the beats would be "inaudible flashes"
     if (!an || save.musicVolume <= 0 || an.context.state !== 'running') { R.bass *= 0.9; R.level *= 0.9; popBeats(() => {}); return; }
     // the FFT runs on the main thread when it is read: 30 reads a second are plenty for glows (it was every frame)
-    if ((R.acc = (R.acc || 0) + dt) < 33) { popBeatsNow(); return; }
+    if ((R.acc = (R.acc || 0) + dt) < 30) { popBeatsNow(); return; }   // < 2 frames at 60 Hz, with jitter margin
     const step = R.acc; R.acc = 0;
     if (!R.bins || R.bins.length !== an.frequencyBinCount) R.bins = new Float32Array(an.frequencyBinCount);
     an.getFloatFrequencyData(R.bins);           // dB per bin

@@ -23,6 +23,8 @@ const clean = (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) dele
 const json = (k, d) => { try { const v = JSON.parse(raw(k)); return kind(v) === kind(d) ? clean(v) : d; } catch (e) { return d; } };
 
 export const save = {
+    /** drop cached settings: only needed after writing a setting to localStorage directly (devtools, test tools) */
+    reloadSettings() { cache.clear(); },
     get masterVolume() { return num('masterVolume', 1, 0, 1); },
     set masterVolume(v) { set('masterVolume', v); },
     get musicVolume() { return num('musicVolume', 0.85, 0, 1); },
